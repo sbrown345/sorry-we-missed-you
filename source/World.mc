@@ -87,6 +87,8 @@ class World {
     private var mEventAt as Number = 0;
     private var mTaps as Number = 0;
     private var mRelight as Boolean = false;
+    private var mDue as Array<Number> = [];
+    private var mCopying as Boolean = false;
     private var mFreezeMs as Number = 0;
     private var mShakeMs as Number = 0;
     private var mShake as Number = 0;
@@ -149,7 +151,10 @@ class World {
         mRelight = !mRelight;
         if (!mRelight) { stage.applyLights(); }
         var near = closeness();
-        if (near > 256 && mLens == null) { mLens = Art.lens(); }
+        if (near > 256 && mLens == null) {
+            callCast();
+            mLens = Art.lens();
+        }
         if (near > 256 && mLens != null) {
             update(ms, bits);
             zoomed(dc, camX, camY, near);
@@ -163,6 +168,16 @@ class World {
         var hint = cue;
         if (hint != null) { hint.draw(dc, self, bits, ms); }
         hud.draw(dc, self, ms);
+    }
+
+    // The lit copies of the crew and the zoom's buffer don't fit in the graphics pool together, so only those
+    // who are on or due keep theirs.
+    private function callCast() as Void {
+        var b = boss;
+        mDue = state != PLAYING ? [] : b == null ? level.due(mNext, progress() + CAST_AHEAD) : b.state == BOSS_GONE ? [] : level.bossCrew.slice(0, null);
+        foes.addCrew(mDue);
+        art.dim(mDue);
+        mCopying = true;
     }
 
     // The same step without drawing, for skipping ahead in a replay.
@@ -251,6 +266,10 @@ class World {
             mShake = 0;
         }
         if (mRelight) { gatherLights(); }
+        if (mLens == null) {
+            if ((turn & 15) == 0) { callCast(); }
+            if (mCopying) { mCopying = art.light(mDue, 1); }
+        }
     }
 
     private function gatherLights() as Void {

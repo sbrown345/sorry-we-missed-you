@@ -7,6 +7,10 @@ const FROM_THE_RIGHT = 0;
 const FROM_THE_LEFT = 1;
 const AT_PLACE = 2;
 
+// How long before someone comes on their lit copies are made, in pixels of the camera's way. At a run that is
+// over two seconds, and the most copies anyone has take under two.
+const CAST_AHEAD = 300;
+
 const LIFT_HALF = 46;
 const LIFT_SPEED = 150;
 const LIFT_WAIT_MS = 1100;
@@ -54,6 +58,8 @@ class Level {
     var tip as String = "";
     var bossName as String = "";
     var boss as Sprites = new Sprites();
+    // Who the boss calls for.
+    var bossCrew as Array<Number> = [];
     var bossPalettes as Array<Array<Number>> = [];
     var extra as Sprites = new Sprites();
 
@@ -101,6 +107,7 @@ class Level {
         events = script["list"] as Array<Array<Number>>;
         lines = script["say"] as Array<String>;
         cast = script["cast"] as Array<Number>;
+        bossCrew = script["bossCrew"] as Array<Number>;
         var words = json["words"] as Array;
         title = words[0] as Array<String>;
         tip = words[1] as String;
@@ -147,6 +154,17 @@ class Level {
         boss = sheet.all([bossPalettes[0]]);
         if (number == BOSS_SPIDER) { extra = Art.cutAlpha(Rez.Drawables.Limbs, Rez.JsonData.LimbsBook); }
         if (number == BOSS_MUM) { extra = Art.cutAlpha(Rez.Drawables.Faces, Rez.JsonData.FacesBook); }
+    }
+
+    // Which of the crew come on before the camera gets this far, soonest first, from the first event still to come.
+    function due(next as Number, until as Number) as Array<Number> {
+        var out = [] as Array<Number>;
+        for (; next < events.size() && events[next][0] < until; next++) {
+            var kind = events[next][1];
+            if (kind == BOSS) { out.addAll(bossCrew); }
+            else if (kind <= COURIER && out.indexOf(kind) < 0) { out.add(kind); }
+        }
+        return out;
     }
 
     // The first walkable row at or below y.

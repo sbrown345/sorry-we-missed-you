@@ -27,6 +27,7 @@ const TITLE_LINE = 51;
 const FADE_MS = 260;
 const NO_LEVEL = -1;
 const BRIEF_LEAST_MS = 1800;
+const BRIEF_COPIES = 24;
 
 // Which screen is up and what comes after it. World plays the levels.
 class Flow {
@@ -402,6 +403,7 @@ class Flow {
             mArt.dismiss(level.cast, level.lead > 0);
         } else if (mHead.size() == 0) {
             if (level.palettes[1].size() > 1) { mStep = Level.STEPS; }
+            mArt.dim(level.due(0, CAST_AHEAD));
             mHead = [blue("MISSION " + (mPlaying + 1))];
             for (var i = 0; i < level.title.size(); i++) { mHead.add(big(level.title[i])); }
             mHint = white(level.tip);
@@ -410,6 +412,8 @@ class Flow {
             mStep++;
         } else if (mArt.hire(level.cast, level.lead > 0)) {
             // One of them a frame.
+        } else if (mArt.light(level.due(0, CAST_AHEAD), BRIEF_COPIES)) {
+            // Their pictures are all decoded by now.
         } else if (mMs > BRIEF_LEAST_MS) {
             begin(level);
             return;

@@ -203,4 +203,4 @@ def events(mission):
     crew = {k for _, k, *_ in mission["script"] if KINDS.index(k) < KINDS.index("GATE")} | set(mission["crew"])
     if "CABIN" in crew:
         crew.add("TOILET")
-    return {"list": out, "say": lines, "cast": sorted(map(KINDS.index, crew))}
+    return {"list": out, "say": lines, "cast": sorted(map(KINDS.index, crew)), "bossCrew": [KINDS.index(k) for k in mission["crew"]]}

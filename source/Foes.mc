@@ -97,6 +97,14 @@ class Foes {
         return y > top + 60 && y < top + SCREEN_W + 40;
     }
 
+    // Adds everyone of the crew who is on to the list.
+    function addCrew(list as Array<Number>) as Void {
+        for (var i = 0; i < count; i++) {
+            var kind = mKind[i];
+            if (kind <= COURIER && list.indexOf(kind) < 0) { list.add(kind); }
+        }
+    }
+
     // A script event: from beyond an edge of the screen, or at a place in the level.
     function enter(kind as Number, mode as Number, x as Number, y as Number) as Void {
         var world = mWorld as World;
@@ -661,7 +669,7 @@ class Foes {
             var state = states[i];
             var clock = clocks[i];
             var frame = 0;
-            var art = kind <= COURIER ? all.crew(kind) : kind <= CRATE ? all.props : all.gags;
+            var art = kind <= COURIER ? all.crew(kind) : kind <= CRATE ? all.props : all.gags as Sprites;
             var flying = state == FLUNG || state == AIRBORNE;
             if (kind == SOLDIER) {
                 if (state == ADVANCE) { frame = (clock + 60000) / 82 % 6; }

@@ -55,6 +55,63 @@ class Sprites {
     }
 }
 
+// A picture of each frame, and copies of it for the other lights. The copies are drawn from the picture, so
+// they can be dropped and made again during play without decoding anything. Until a copy is made, the
+// night picture stands in for it.
+class Figure extends Sprites {
+    private var mPalettes as Array<Array<Number>>;
+    private var mFrames as Array<Number> = [];
+    private var mMade as Number = 0;
+
+    function initialize(palettes as Array<Array<Number>>, reflects as Array<Number>) {
+        Sprites.initialize();
+        mPalettes = palettes;
+        way = reflects;
+        ways = palettes.size();
+    }
+
+    function add(sheet as Sheet, frame as Number) as Void {
+        mFrames.add(x.size());
+        sheet.cut(self, sheet.book.rows, frame, frame + 1, [mPalettes[0]]);
+        var night = buffers[buffers.size() - 1];
+        for (var w = 1; w < ways; w++) { buffers.add(night); }
+    }
+
+    // Keeps the numbering when nobody in the level needs this frame.
+    function skip(row as Array<Number>, nobody as Graphics.BufferedBitmap) as Void {
+        place(row);
+        for (var w = 0; w < ways; w++) { buffers.add(nobody); }
+    }
+
+    // False when every copy is made.
+    function light(most as Number) as Boolean {
+        var copies = ways - 1;
+        var all = mFrames.size() * copies;
+        for (; most > 0 && mMade < all; most--) {
+            var at = mFrames[mMade / copies] * ways;
+            var w = mMade % copies + 1;
+            var night = buffers[at];
+            var copy = Sheet.blank(night.getWidth(), night.getHeight());
+            night.setPalette(Sheet.index);
+            copy.getDc().drawBitmap(0, 0, night);
+            night.setPalette(mPalettes[0]);
+            copy.setPalette(mPalettes[w]);
+            buffers[at + w] = copy;
+            mMade++;
+        }
+        return mMade < all;
+    }
+
+    function dim() as Void {
+        if (mMade == 0) { return; }
+        for (var i = 0; i < mFrames.size(); i++) {
+            var at = mFrames[i] * ways;
+            for (var w = 1; w < ways; w++) { buffers[at + w] = buffers[at]; }
+        }
+        mMade = 0;
+    }
+}
+
 // One resource of index pictures with its codebook, open while its frames are cut out.
 class Sheet {
     static var index as Array<Number> = [];
@@ -72,11 +129,15 @@ class Sheet {
         for (var i = 0; i < 256; i++) { index.add(((i >> 5) << 21) | (((i >> 2) & 7) << 13) | ((i & 3) << 6)); }
     }
 
+    static function blank(w as Number, h as Number) as Graphics.BufferedBitmap {
+        return Graphics.createBufferedBitmap({:width => w, :height => h, :palette => index}).get() as Graphics.BufferedBitmap;
+    }
+
     // A single picture with a palette of its own.
     static function whole(pictureId as ResourceId, palette as Array<Number>) as Graphics.BufferedBitmap {
         fillIndex();
         var picture = Application.loadResource(pictureId) as WatchUi.BitmapResource;
-        var buffer = Graphics.createBufferedBitmap({:width => picture.getWidth(), :height => picture.getHeight(), :palette => index}).get() as Graphics.BufferedBitmap;
+        var buffer = blank(picture.getWidth(), picture.getHeight());
         buffer.getDc().drawBitmap(0, 0, picture);
         buffer.setPalette(palette);
         return buffer;
@@ -87,7 +148,7 @@ class Sheet {
             var row = rows[i];
             into.place(row);
             for (var p = 0; p < palettes.size(); p++) {
-                var buffer = Graphics.createBufferedBitmap({:width => row[2], :height => row[3], :palette => index}).get() as Graphics.BufferedBitmap;
+                var buffer = blank(row[2], row[3]);
                 buffer.getDc().drawBitmap(-row[0], -row[1], mPicture);
                 buffer.setPalette(palettes[p]);
                 into.buffers.add(buffer);
@@ -115,10 +176,10 @@ class Art {
 
     var hero as Sprites = new Sprites();
     var heroPalettes as Array<Array<Number>> = [];
-    var gags as Sprites = new Sprites();
+    var gags as Figure?;
     var props as Sprites = new Sprites();
     var items as Sprites = new Sprites();
-    var ride as Sprites = new Sprites();
+    var ride as Figure?;
     var smoke as Sprites = new Sprites();
     var boom as Sprites = new Sprites();
     var shadows as Sprites = new Sprites();
@@ -131,7 +192,7 @@ class Art {
     var pellet as Graphics.BufferedBitmap?;
     var orb as Graphics.BufferedBitmap?;
     var muzzle as Graphics.BufferedBitmap?;
-    private var mCrew as Array<Sprites?> = new Array<Sprites?>[COURIER + 1];
+    private var mCrew as Array<Figure?> = new Array<Figure?>[COURIER + 1];
 
     // Loads what every level shares, one step a call.
     function load(step as Number) as Void {
@@ -154,8 +215,8 @@ class Art {
         for (var kind = SOLDIER; kind <= COURIER; kind++) {
             if (cast.indexOf(kind) < 0) { mCrew[kind] = null; }
         }
-        gags = new Sprites();
-        if (!flying) { ride = new Sprites(); }
+        gags = null;
+        if (!flying) { ride = null; }
     }
 
     // Leaves only what every screen shares, so that a full-screen picture has room to decode.
@@ -163,61 +224,71 @@ class Art {
         dismiss([], false);
     }
 
-    // Loads one of a level's figures. False when they are all in.
+    // Loads one of a level's figures, in its night colours only. False when they are all in.
     function hire(cast as Array<Number>, flying as Boolean) as Boolean {
         for (var i = 0; i < cast.size(); i++) {
             var kind = cast[i];
             if (kind <= COURIER && mCrew[kind] == null) {
-                mCrew[kind] = figure(kind);
+                mCrew[kind] = member(kind);
                 return true;
             }
         }
-        if (gags.x.size() == 0) {
-            loadGags(cast);
+        if (gags == null) {
+            gags = loadGags(cast);
             return true;
         }
-        if (flying && ride.x.size() == 0) {
-            ride = lit(Rez.JsonData.RideBook, Rez.Drawables.Ride, LIT_NO_FLASH);
+        if (flying && ride == null) {
+            ride = figure(Rez.JsonData.RideBook, Rez.Drawables.Ride, LIT_NO_FLASH);
             return true;
         }
         return false;
+    }
+
+    // Makes up to this many lit copies of the figures that are due, soonest first. False when they have them all.
+    function light(due as Array<Number>, most as Number) as Boolean {
+        for (var i = 0; i < due.size(); i++) {
+            var figure = mCrew[due[i]];
+            if (figure != null && figure.light(most)) { return true; }
+        }
+        return gags != null && (gags as Figure).light(most) || ride != null && (ride as Figure).light(most);
+    }
+
+    // Drops the lit copies of everyone else.
+    function dim(due as Array<Number>) as Void {
+        for (var kind = SOLDIER; kind <= COURIER; kind++) {
+            var figure = mCrew[kind];
+            if (figure != null && due.indexOf(kind) < 0) { figure.dim(); }
+        }
     }
 
     function crew(kind as Number) as Sprites {
         return mCrew[kind] as Sprites;
     }
 
-    private function figure(kind as Number) as Sprites {
+    private function member(kind as Number) as Figure {
         switch (kind) {
-            case SOLDIER: return lit(Rez.JsonData.SoldierBook, Rez.Drawables.Soldier, LIT_NO_FLASH);
-            case TROOPER: return lit(Rez.JsonData.TrooperBook, Rez.Drawables.Trooper, LIT_ALL);
-            case SHIELD: return lit(Rez.JsonData.ShieldBook, Rez.Drawables.Shield, LIT_ALL);
-            case DOG: return lit(Rez.JsonData.DogBook, Rez.Drawables.Dog, LIT_NO_FLASH);
-            case GUNQUAD: return lit(Rez.JsonData.GunquadBook, Rez.Drawables.Gunquad, LIT_ALL);
-            case QUAD: return lit(Rez.JsonData.QuadBook, Rez.Drawables.Quad, LIT_NO_FLASH);
+            case SOLDIER: return figure(Rez.JsonData.SoldierBook, Rez.Drawables.Soldier, LIT_NO_FLASH);
+            case TROOPER: return figure(Rez.JsonData.TrooperBook, Rez.Drawables.Trooper, LIT_ALL);
+            case SHIELD: return figure(Rez.JsonData.ShieldBook, Rez.Drawables.Shield, LIT_ALL);
+            case DOG: return figure(Rez.JsonData.DogBook, Rez.Drawables.Dog, LIT_NO_FLASH);
+            case GUNQUAD: return figure(Rez.JsonData.GunquadBook, Rez.Drawables.Gunquad, LIT_ALL);
+            case QUAD: return figure(Rez.JsonData.QuadBook, Rez.Drawables.Quad, LIT_NO_FLASH);
         }
-        return lit(Rez.JsonData.CourierBook, Rez.Drawables.Courier, LIT_NO_FLASH);
+        return figure(Rez.JsonData.CourierBook, Rez.Drawables.Courier, LIT_NO_FLASH);
     }
 
-    private function loadGags(cast as Array<Number>) as Void {
+    private function loadGags(cast as Array<Number>) as Figure {
         var sheet = new Sheet(Rez.JsonData.GagsBook, Rez.Drawables.Gags);
         var palettes = lights(sheet.book, LIT_NO_FLASH);
-        var out = new Sprites();
-        out.way = LIT_NO_FLASH;
-        out.ways = palettes.size();
+        var out = new Figure(palettes, LIT_NO_FLASH);
         // Who each picture belongs to, in the sheet's order.
         var owner = [TOILET, SELFIE, DECKCHAIR, INTERN, INTERN, INTERN, VACUUM, SEAGULL, GOOSE, CABIN, CABIN, COW, MONKEY];
         var rows = sheet.book.rows;
         var nobody = clearBuffer(1, 1);
         for (var i = 0; i < rows.size(); i++) {
-            if (cast.indexOf(owner[i]) >= 0) {
-                sheet.cut(out, rows, i, i + 1, palettes);
-                continue;
-            }
-            out.place(rows[i]);
-            for (var p = 0; p < palettes.size(); p++) { out.buffers.add(nobody); }
+            if (cast.indexOf(owner[i]) >= 0) { out.add(sheet, i); } else { out.skip(rows[i], nobody); }
         }
-        gags = out;
+        return out;
     }
 
     private function loadLetters() as Void {
@@ -264,6 +335,13 @@ class Art {
         var out = sheet.all(palettes);
         out.way = way;
         out.ways = palettes.size();
+        return out;
+    }
+
+    private function figure(book as ResourceId, picture as ResourceId, way as Array<Number>) as Figure {
+        var sheet = new Sheet(book, picture);
+        var out = new Figure(lights(sheet.book, way), way);
+        for (var i = 0; i < sheet.book.rows.size(); i++) { out.add(sheet, i); }
         return out;
     }
 

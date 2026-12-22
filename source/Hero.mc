@@ -472,7 +472,7 @@ class Hero {
         var art = world.art;
         var lit = world.stage.side[(px + SIDE_SPAN) >> 5];
         if (mRiding) {
-            var ride = art.ride;
+            var ride = art.ride as Sprites;
             var frame = world.clock >> 5 & 1;
             dc.drawBitmap(px + ride.x[frame], py + 6 + ride.y[frame], ride.buffers[frame * ride.ways + ride.way[lit]]);
         }
