@@ -23,6 +23,9 @@ const TAP_JUMP = 16;
 const TAP_BOMB = 32;
 const TAP_SWAP = 64;
 const TAPS = 120;
+const HELD_DOWN = 128;
+const HELD_JUMP = 256;
+const HOLDS = 391;
 
 const COMBO_MS = 2400;
 const MAX_POPUPS = 4;

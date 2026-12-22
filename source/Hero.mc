@@ -7,6 +7,12 @@ const HERO_LIVES = 3;
 const RUN_SPEED = 128;
 const JUMP_SPEED = -410;
 const SECOND_JUMP_SPEED = -360;
+// Letting go of a jump slows it to this, so a tap is a hop and a hold is a leap.
+const HOP_SPEED = -160;
+const GUN_HEIGHT = 50;
+const DUCK_GUN_HEIGHT = 29;
+const TALL = 78;
+const DUCK_TALL = 44;
 const COYOTE_MS = 110;
 const JUMP_BUFFER_MS = 140;
 const STEP_UP = 20;
@@ -26,7 +32,9 @@ const POSE_KNOCKED = 14;
 const POSE_THUMB = 15;
 const POSE_WATCH = 16;
 const POSE_RIDE = 17;
-const HERO_FRAMES = 18;
+const POSE_DUCK = 18;
+const POSE_DUCK_FIRE = 19;
+const HERO_FRAMES = 20;
 
 const RIFLE = 0;
 const SPREADSHEET = 1;
@@ -55,6 +63,10 @@ class Hero {
     private var mWorld as World?;
     private var mVy as Number = 0;
     private var mWay as Number = 0;
+    private var mLow as Boolean = false;
+    private var mHeld as Number = 0;
+    // Set while letting go can still shorten the jump.
+    private var mLeaping as Boolean = false;
     private var mJumps as Number = 0;
     private var mAirMs as Number = 0;
     private var mWantMs as Number = 0;
@@ -157,6 +169,9 @@ class Hero {
             bits &= ~(HELD_LEFT | HELD_RIGHT);
         }
         mWay = (bits & HELD_LEFT) != 0 ? -1 : (bits & HELD_RIGHT) != 0 ? 1 : 0;
+        mLow = (bits & HELD_DOWN) != 0 && grounded && !mRiding;
+        if (mLow) { mWay = 0; }
+        mHeld = bits;
         if ((bits & TAP_JUMP) != 0) { mWantMs = JUMP_BUFFER_MS; }
         if (mRiding) { fly(world, ms); } else { walk(world, ms); }
         if ((bits & TAP_SWAP) != 0) { swap(world); }
@@ -195,7 +210,9 @@ class Hero {
             mVy = -215;
             world.sound.play(SOUND_JUMP);
         }
-        mVy += 300 * ms / 1000;
+        // A finger kept at the top climbs, and one at the bottom dives.
+        if ((mHeld & HELD_JUMP) != 0 && mVy > -150) { mVy = -150; }
+        mVy += ((mHeld & HELD_DOWN) != 0 ? 1200 : 300) * ms / 1000;
         if (mVy > 150) { mVy = 150; }
         y += mVy * ms >> 6;
         if (y > RIDE_FOOT << 4) {
@@ -232,6 +249,10 @@ class Hero {
         }
         if (grounded) { return; }
         mAirMs += ms;
+        if (mLeaping && (mHeld & HELD_JUMP) == 0) {
+            mLeaping = false;
+            if (mVy < HOP_SPEED) { mVy = HOP_SPEED; }
+        }
         var from = y >> 4;
         mVy += GRAVITY * ms / 1000;
         if (mVy > 620) { mVy = 620; }
@@ -249,6 +270,8 @@ class Hero {
 
     private function leap(world as World, speed as Number) as Void {
         mVy = speed;
+        mLeaping = true;
+        mLow = false;
         grounded = false;
         mWantMs = 0;
         mJumps++;
@@ -307,7 +330,7 @@ class Hero {
     function touches(px as Number, py as Number, reach as Number) as Boolean {
         var gap = (x >> 4) - px;
         var rise = (y >> 4) - py;
-        return gap < 16 + reach && gap > -16 - reach && rise > -reach && rise < 78 + reach;
+        return gap < 16 + reach && gap > -16 - reach && rise > -reach && rise < (mLow ? DUCK_TALL : TALL) + reach;
     }
 
     function arm(which as Number, rounds as Number) as Void {
@@ -339,7 +362,7 @@ class Hero {
     // there, so rounds in flight are never tested against every foe.
     private function fire(world as World) as Void {
         var hx = x >> 4;
-        var hy = (y >> 4) - 50;
+        var hy = (y >> 4) - (mLow ? DUCK_GUN_HEIGHT : GUN_HEIGHT);
         var foes = world.foes;
         var target = foes.nearest(hx, hy, facing);
         var gap = target == NO_TARGET ? 440 : (foes.aimX - hx).abs();
@@ -353,8 +376,8 @@ class Hero {
         }
         var dx = (tx - hx) * facing;
         var up = hy - ty;
-        mAim = up * 2 < dx ? AIM_LEVEL : up < dx * 2 ? AIM_DIAGONAL : AIM_UP;
-        var frame = pose(mAim);
+        mAim = mLow || up * 2 < dx ? AIM_LEVEL : up < dx * 2 ? AIM_DIAGONAL : AIM_UP;
+        var frame = pose(mLow ? POSE_DUCK_FIRE : mAim);
         var art = world.art.hero;
         var mx = hx + (facing > 0 ? art.x[frame] + art.width[frame] : art.x[frame]);
         var my = mAim == AIM_LEVEL ? hy : (y >> 4) + art.y[frame] + 6;
@@ -425,6 +448,7 @@ class Hero {
         if (world.state == WON && grounded) { return POSE_THUMB; }
         if (mHurtMs > 0) { return POSE_KNOCKED; }
         if (mThrowMs > 0) { return POSE_THROW; }
+        if (mLow) { return muzzleMs > 0 ? POSE_DUCK_FIRE : POSE_DUCK; }
         if (mAimMs > 0 && mAim != AIM_LEVEL) { return mAim; }
         if (mRiding) { return POSE_RIDE; }
         if (!grounded) { return mAimMs > 0 ? POSE_AIR_FIRE : mVy > 330 ? POSE_FALL : POSE_JUMP; }

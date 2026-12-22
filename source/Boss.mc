@@ -457,7 +457,7 @@ class Python extends Boss {
         } else {
             follow(ms, 400);
             var beat = quick ? 260 : 340;
-            if (mModeMs > 400 && was / beat != mModeMs / beat) { world.shots.aim((mX >> 4) - 54, (mY >> 4) + 14, 200); }
+            if (mModeMs > 400 && was / beat != mModeMs / beat) { world.shots.aim((mX >> 4) - 54, (mY >> 4) + 14, 200, 40); }
             if (mModeMs > 1700) { change(PYTHON_WEAVES); }
         }
         if (!quick) { return; }

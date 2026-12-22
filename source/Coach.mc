@@ -11,20 +11,19 @@ const CRATE_LAP = 320;
 const ROW_TOP = 243;
 const ROW_PITCH = 26;
 const ROW_LIT_MS = 1100;
-const BACK_TWICE_MS = 1100;
 
 const ROW_RUN = 0;
 const ROW_JUMP = 1;
-const ROW_FIRE = 2;
-const ROW_GRENADE = 3;
-const ROW_SWAP = 4;
-const ROW_PAUSE = 5;
+const ROW_DUCK = 2;
+const ROW_FIRE = 3;
+const ROW_GRENADE = 4;
+const ROW_SWAP = 5;
 
-// The HOW TO PLAY screen: Dash on a parcel belt, doing what each button does.
+// The HOW TO PLAY screen: Dash on a parcel belt, doing what each touch and button does.
 // Heights are thousandths of a pixel above the belt, and x runs from the left of his little stage.
 class Coach {
-    private const ROWS = ["HOLD A SIDE TO RUN", "UP: JUMP, TWICE", "START: FIRE", "BACK: GRENADE", "DOWN: SWAP WEAPON", "HOLD UP: PAUSE"];
-    private const ASIDES = ["BACK X2: MENU", "FREE THE INTERNS", "BACK X2: MENU", "SPARE THE CAT"];
+    private const ROWS = ["HOLD A SIDE: RUN", "TAP THE TOP: JUMP", "HOLD THE BOTTOM: DUCK", "UP: FIRE", "DOWN: GRENADE", "START: SWAP WEAPON"];
+    private const ASIDES = ["BACK: MENU", "HOLD TOP: HIGHER", "TAP TWICE: AGAIN", "HE STANDS? DUCK", "HE KNEELS? JUMP", "FREE THE INTERNS", "SPARE THE CAT"];
     private const WEAPON_NAMES = ["RIFLE", "SPREADSHEET", "LASER POINTER", "HOT TAKE", "PUSH NOTIFICATION"];
     private const GAP_BY_WEAPON = [74, 330, 400, 62, 460];
     private const BURST_BY_WEAPON = [BURST, 1, 1, 8, 1];
@@ -41,8 +40,8 @@ class Coach {
     private var mRowMs as Number = 0;
 
     private var mClock as Number = 0;
-    private var mPauseMs as Number = 0;
-    private var mBackMs as Number = 0;
+    private var mLow as Boolean = false;
+    private var mLeaping as Boolean = false;
     private var mFacing as Number = 1;
     private var mWay as Number = 0;
     private var mStrideMs as Number = 0;
@@ -82,27 +81,16 @@ class Coach {
         for (var i = 0; i < ASIDES.size(); i++) { mAsides.add(new Words(white, ASIDES[i])); }
     }
 
-    // True for a moment after BACK, when a second one leaves.
-    function leaving() as Boolean {
-        return mBackMs > 0;
-    }
-
-    function pause() as Void {
-        mPauseMs = ROW_LIT_MS;
-        show(ROW_PAUSE);
-    }
-
     private function show(row as Number) as Void {
         mRow = row;
         mRowMs = ROW_LIT_MS;
         mIdleMs = 0;
     }
 
-    function frame(dc as Graphics.Dc, ms as Number, bits as Number) as Void {
+    function frame(dc as Graphics.Dc, ms as Number, bits as Number, zone as Number) as Void {
         mClock += ms;
         if (mRowMs > 0) { mRowMs -= ms; }
-        if (mBackMs > 0) { mBackMs -= ms; }
-        if (mPauseMs > 0) { mPauseMs -= ms; } else { act(ms, bits); }
+        act(ms, bits);
         var stage = mStage as Graphics.BufferedBitmap;
         draw(stage.getDc());
         dc.setColor(0x030C22, 0x030C22);
@@ -120,6 +108,11 @@ class Coach {
             line.centre(dc, y);
         }
         mAsides[mClock / 2600 % mAsides.size()].centre(dc, ROW_TOP + ROWS.size() * ROW_PITCH + 4);
+        if (zone != NO_ZONE) {
+            var z = Thumb.ZONES[zone];
+            dc.setFill(0x50268CFF);
+            dc.fillRectangle(z[0], z[1], z[2], z[3]);
+        }
     }
 
     private function act(ms as Number, bits as Number) as Void {
@@ -132,16 +125,22 @@ class Coach {
         if (mBrokenMs > 0) { mBrokenMs -= ms; }
         mIdleMs += ms;
         mWay = (bits & HELD_LEFT) != 0 ? -1 : (bits & HELD_RIGHT) != 0 ? 1 : 0;
+        mLow = (bits & HELD_DOWN) != 0 && mJumps == 0;
+        if (mLow && (mRowMs <= 0 || mRow == ROW_DUCK || mRow == ROW_RUN)) { show(ROW_DUCK); }
         if (mWay != 0) {
             mFacing = mWay;
             mStrideMs += ms;
             mScroll += mWay * ms;
-            if ((bits & (TAPS | HELD_FIRE)) == 0 && (mRowMs <= 0 || mRow == ROW_RUN)) { show(ROW_RUN); }
+            if ((bits & (TAPS | HELD_FIRE | HELD_JUMP)) == 0 && (mRowMs <= 0 || mRow == ROW_RUN)) { show(ROW_RUN); }
         }
         mStillMs = mWay != 0 ? 0 : mStillMs + ms;
         if (mStillMs > 500) { bringBack(ms); }
         if ((bits & TAP_JUMP) != 0) { jump(); }
         if (mJumps > 0) {
+            if (mLeaping && (bits & HELD_JUMP) == 0) {
+                mLeaping = false;
+                if (mSpeed > 75) { mSpeed = 75; }
+            }
             mSpeed -= 520 * ms / 1000;
             mRise += mSpeed * ms;
             if (mRise <= 0) {
@@ -178,12 +177,12 @@ class Coach {
         if (mJumps >= 2) { return; }
         mSpeed = mJumps == 0 ? 190 : 175;
         mJumps++;
+        mLeaping = true;
         mSound.play(SOUND_JUMP);
     }
 
     private function lob() as Void {
         show(ROW_GRENADE);
-        mBackMs = BACK_TWICE_MS;
         mThrowMs = 230;
         mShots.add([GRENADE, (DASH_X + mFacing * 14) * 1000, mRise + 66000, mFacing * 105, 170, 3000]);
     }
@@ -192,13 +191,17 @@ class Coach {
         return DASH_X + mFacing * 44;
     }
 
+    private function gunHeight() as Number {
+        return mLow ? DUCK_GUN_HEIGHT : GUN_HEIGHT;
+    }
+
     private function fire() as Void {
         show(ROW_FIRE);
         mGapMs = GAP_BY_WEAPON[mWeapon];
         mMuzzleMs = 46;
         mAimMs = 260;
         var x = muzzleX() * 1000;
-        var y = mRise + 50000;
+        var y = mRise + gunHeight() * 1000;
         if (mWeapon == RIFLE) {
             mShots.add([TRACER, x, y, mFacing * 480, 0, 600]);
             mSound.play(SOUND_SHOT);
@@ -252,6 +255,7 @@ class Coach {
     private function pose() as Number {
         if (mThrowMs > 0) { return POSE_THROW; }
         if (mJumps > 0) { return mAimMs > 0 ? POSE_AIR_FIRE : mSpeed < -110 ? POSE_FALL : POSE_JUMP; }
+        if (mLow) { return mMuzzleMs > 0 ? POSE_DUCK_FIRE : POSE_DUCK; }
         if (mWay != 0) { return mStrideMs / 74 % 6; }
         if (mMuzzleMs > 0) { return AIM_RECOIL; }
         return mIdleMs > 3000 && mIdleMs % 5000 > 2800 ? POSE_WATCH : AIM_LEVEL;
@@ -291,7 +295,7 @@ class Coach {
         buffer.setPalette(art.heroPalettes[lit]);
         dc.drawBitmap(DASH_X + hero.x[frame], floor + 1 - mRise / 1000 + hero.y[frame], buffer);
         for (var i = 0; i < mShots.size(); i++) { drawShot(dc, mShots[i], floor); }
-        drawFlash(dc, floor - mRise / 1000 - 50);
+        drawFlash(dc, floor - mRise / 1000 - gunHeight());
         if (mBoomMs > 0) { drawBoom(dc, floor - mBoomY); }
     }
 

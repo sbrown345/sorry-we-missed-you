@@ -35,11 +35,7 @@ class MissedYouView extends WatchUi.View {
     }
 
     function onLayout(dc as Graphics.Dc) as Void {
-        var half = dc.getWidth() / 2;
-        setLayout([
-            new WatchUi.Selectable({:identifier => "left", :locX => 0, :locY => 0, :width => half, :height => dc.getHeight()}),
-            new WatchUi.Selectable({:identifier => "right", :locX => half, :locY => 0, :width => half, :height => dc.getHeight()})
-        ]);
+        setLayout(Thumb.layout());
     }
 
     function onShow() as Void {
@@ -85,13 +81,48 @@ class MissedYouInput extends WatchUi.BehaviorDelegate {
     }
 
     function onSelectable(event as WatchUi.SelectableEvent) as Boolean {
-        var side = event.getInstance();
-        var way = "left".equals(side.identifier) ? HELD_LEFT : HELD_RIGHT;
-        if (side.getState() == :stateHighlighted) {
-            mFlow.touch(way);
+        var zone = event.getInstance();
+        if (zone.getState() == :stateHighlighted) {
+            mFlow.thumb.zone = zone.identifier as Number;
+            mFlow.touched();
         } else if (event.getPreviousState() == :stateHighlighted) {
-            mFlow.touch(0);
+            lift();
         }
+        return true;
+    }
+
+    private function lift() as Boolean {
+        mFlow.thumb.zone = NO_ZONE;
+        mFlow.touched();
+        return true;
+    }
+
+    private function land(event as WatchUi.ClickEvent) as Void {
+        var at = event.getCoordinates();
+        mFlow.thumb.land(at[0], at[1]);
+        mFlow.touched();
+    }
+
+    function onTap(event as WatchUi.ClickEvent) as Boolean {
+        land(event);
+        return lift();
+    }
+
+    function onHold(event as WatchUi.ClickEvent) as Boolean {
+        land(event);
+        return true;
+    }
+
+    function onRelease(event as WatchUi.ClickEvent) as Boolean {
+        return lift();
+    }
+
+    // The watch charges for a sliding finger whether or not anyone listens.
+    function onDrag(event as WatchUi.DragEvent) as Boolean {
+        if (event.getType() == WatchUi.DRAG_TYPE_STOP) { return lift(); }
+        var at = event.getCoordinates();
+        mFlow.thumb.slide(at[0], at[1], event.getType() == WatchUi.DRAG_TYPE_START);
+        mFlow.touched();
         return true;
     }
 
@@ -109,8 +140,8 @@ class MissedYouInput extends WatchUi.BehaviorDelegate {
         return event.getKey() != WatchUi.KEY_ESC || !mFlow.leaving;
     }
 
+    // UP held long enough to fire for a while. The watch would open a menu.
     function onMenu() as Boolean {
-        mFlow.pause();
         return true;
     }
 }

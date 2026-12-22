@@ -530,10 +530,10 @@ def figure_frames(name, columns, standing, flip=False, ground=True):
 
 
 def bake_hero():
-    """18 poses facing right, then the same facing left."""
+    """20 poses facing right, then the same facing left."""
     frames = []
     for flip in (False, True):
-        frames += figure_frames("hero_run", 6, 82, flip) + figure_frames("hero_act", 6, 84, flip) + placed("hero_more", (88, 86, 80, 86, 82, 64), flip)
+        frames += figure_frames("hero_run", 6, 82, flip) + figure_frames("hero_act", 6, 84, flip) + placed("hero_more", (88, 86, 80, 86, 82, 64), flip) + figure_frames("hero_duck", 2, 54, flip)
     return bake_figures("hero", frames)
 
 

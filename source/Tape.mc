@@ -3,10 +3,13 @@ import Toybox.Lang;
 
 const TAPE_BLOCK = 2048;
 const TAPE_MOST = 12;
-const TAPE_BITS_FOLLOW = 0x40;
+const TAPE_LOW_FOLLOWS = 0x40;
+const TAPE_HIGH_FOLLOWS = 0x80;
+// Goes up when the rules change, because an older tape would play a different game.
+const TAPE_RULES = 2;
 
-// A played level as the game's own inputs: one byte for a frame's milliseconds, and a second when the
-// buttons changed. The rules use nothing else, so playing it back is playing the level again.
+// A played level as the game's own inputs: one byte for a frame's milliseconds, and one or two more when
+// the buttons or the finger changed. The rules use nothing else, so playing it back is playing the level again.
 class Tape {
     var level as Number;
     var seed as Number;
@@ -26,20 +29,19 @@ class Tape {
     }
 
     function full() as Boolean {
-        return mLength >= TAPE_BLOCK * TAPE_MOST - 2;
+        return mLength >= TAPE_BLOCK * TAPE_MOST - 3;
     }
 
     function record(step as Number, now as Number) as Void {
         if (full()) { return; }
-        var held = now & (HELD_LEFT | HELD_RIGHT | HELD_FIRE);
-        if (now == bits) {
-            put(step);
-        } else {
-            put(step | TAPE_BITS_FOLLOW);
-            put(now);
-        }
+        var changed = now ^ bits;
+        var low = (changed & 0xFF) != 0;
+        var high = changed > 0xFF;
+        put(step | (low ? TAPE_LOW_FOLLOWS : 0) | (high ? TAPE_HIGH_FOLLOWS : 0));
+        if (low) { put(now & 0xFF); }
+        if (high) { put(now >> 8); }
         // Taps last one frame, so the next frame is expected without them.
-        bits = held;
+        bits = now & HOLDS;
     }
 
     private function put(value as Number) as Void {
@@ -59,7 +61,9 @@ class Tape {
         if (mAt >= mLength) { return false; }
         var step = get();
         ms = step & 0x3F;
-        bits = (step & TAPE_BITS_FOLLOW) != 0 ? get() : bits & (HELD_LEFT | HELD_RIGHT | HELD_FIRE);
+        bits &= HOLDS;
+        if ((step & TAPE_LOW_FOLLOWS) != 0) { bits = bits & ~0xFF | get(); }
+        if ((step & TAPE_HIGH_FOLLOWS) != 0) { bits = bits & 0xFF | get() << 8; }
         return true;
     }
 
@@ -72,20 +76,21 @@ class Tape {
         score = total;
         try {
             for (var i = 0; i < mBlocks.size(); i++) { Application.Storage.setValue("tape" + level + "." + i, mBlocks[i]); }
-            Application.Storage.setValue("tape" + level, [mLength, seed, score].addAll(before));
+            Application.Storage.setValue("tape" + level, [mLength, seed, score, TAPE_RULES].addAll(before));
         } catch (e) {
             Application.Storage.deleteValue("tape" + level);
         }
     }
 
     static function saved(which as Number) as Array<Number>? {
-        return Application.Storage.getValue("tape" + which) as Array<Number>?;
+        var head = Application.Storage.getValue("tape" + which) as Array<Number>?;
+        return head == null || head[3] != TAPE_RULES || head.size() != 4 + 4 + WEAPONS ? null : head;
     }
 
     static function open(which as Number) as Tape? {
         var head = saved(which);
         if (head == null) { return null; }
-        var tape = new Tape(which, head[1], head.slice(3, null));
+        var tape = new Tape(which, head[1], head.slice(4, null));
         tape.fill(head[0], head[2]);
         return tape;
     }

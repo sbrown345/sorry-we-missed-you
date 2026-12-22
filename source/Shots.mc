@@ -21,6 +21,7 @@ const PROP_ROCKET_RIGHT = 6;
 
 class Shots {
     var count as Number = 0;
+    var ducks as Boolean = false;
     private var mWorld as World?;
     private var mX as Array<Number> = new Array<Number>[MAX_SHOTS];
     private var mY as Array<Number> = new Array<Number>[MAX_SHOTS];
@@ -57,15 +58,16 @@ class Shots {
         mDamage[i] = damage;
     }
 
-    function aim(x as Number, y as Number, speed as Number) as Void {
+    function aim(x as Number, y as Number, speed as Number, height as Number) as Void {
         var hero = (mWorld as World).hero;
         var dx = (hero.x >> 4) - x;
-        var dy = (hero.y >> 4) - 40 - y;
+        var dy = (hero.y >> 4) - height - y;
         var far = Math.sqrt(dx * dx + dy * dy).toNumber() + 1;
         add(ORB, x, y, dx * speed / far, dy * speed / far, 3200, NO_TARGET, 0);
     }
 
-    // The nearest enemy round coming at the hero, for the autopilot: how far away it is, or 999.
+    // The nearest enemy round coming at the hero, for the autopilot: how far away it is, or 999. ducks says
+    // whether that one passes over his head when he crouches.
     function threat(hx as Number, hy as Number) as Number {
         var least = 999;
         for (var i = 0; i < count; i++) {
@@ -75,7 +77,10 @@ class Shots {
             var y = mY[i] >> 4;
             if (gap * mVx[i] > 0 || y > hy + 10 || y < hy - 84) { continue; }
             if (gap < 0) { gap = -gap; }
-            if (gap < least) { least = gap; }
+            if (gap < least) {
+                least = gap;
+                ducks = kind == ORB && y < hy - DUCK_TALL && mVy[i] <= 0;
+            }
         }
         return least;
     }

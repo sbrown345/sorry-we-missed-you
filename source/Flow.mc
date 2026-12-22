@@ -32,6 +32,7 @@ class Flow {
     var sound as Sound = new Sound();
     var screen as Number = SCREEN_BOOT;
     var world as World?;
+    var thumb as Thumb = new Thumb();
     private var mArt as Art = new Art();
     private var mMs as Number = 0;
     private var mStep as Number = 0;
@@ -63,7 +64,7 @@ class Flow {
     private var mPilot as Pilot = new Pilot();
     private var mCoach as Coach?;
     private var mTape as Tape?;
-    private var mPaused as Boolean = false;
+    var paused as Boolean = false;
     private var mBits as Number = 0;
     private var mTouch as Number = 0;
     private var mFast as Boolean = false;
@@ -125,19 +126,22 @@ class Flow {
         }
     }
 
-    function touch(way as Number) as Void {
-        mTouch = way;
-        if (screen == SCREEN_PLAY && mBy == BY_PILOT && way != 0) { showTitle(); }
+    // The finger landed, lifted or slid to another zone.
+    function touched() as Void {
+        var before = mTouch;
+        mTouch = thumb.bits();
+        if ((mTouch & ~before & HELD_JUMP) != 0 && (screen == SCREEN_PLAY || screen == SCREEN_HELP)) { mBits |= TAP_JUMP; }
+        if (screen == SCREEN_PLAY && mBy == BY_PILOT && mTouch != 0) { showTitle(); }
     }
 
     function press(key as WatchUi.Key) as Boolean {
         leaving = screen == SCREEN_TITLE || screen == SCREEN_BOOT;
-        if (screen == SCREEN_PLAY && !mPaused) {
+        if (screen == SCREEN_PLAY && !paused) {
             playKey(key);
             return true;
         }
         if (screen == SCREEN_HELP) {
-            if (key == WatchUi.KEY_ESC && (mCoach as Coach).leaving()) { showMenu(); } else { ask(key); }
+            if (key == WatchUi.KEY_ESC) { showMenu(); } else { ask(key); }
             return true;
         }
         if (key == WatchUi.KEY_ENTER) { select(); }
@@ -153,26 +157,26 @@ class Flow {
         } else if (mBy == BY_TAPE) {
             if (key == WatchUi.KEY_ENTER) { mFast = !mFast; }
             else if (key == WatchUi.KEY_ESC) { showReplays(); }
+        } else if (key == WatchUi.KEY_ESC) {
+            pause();
         } else {
             ask(key);
         }
     }
 
     private function ask(key as WatchUi.Key) as Void {
-        if (key == WatchUi.KEY_ENTER) { mBits |= TAP_FIRE | HELD_FIRE; }
-        else if (key == WatchUi.KEY_UP) { mBits |= TAP_JUMP; }
-        else if (key == WatchUi.KEY_DOWN) { mBits |= TAP_SWAP; }
-        else if (key == WatchUi.KEY_ESC) { mBits |= TAP_BOMB; }
+        if (key == WatchUi.KEY_UP) { mBits |= TAP_FIRE | HELD_FIRE; }
+        else if (key == WatchUi.KEY_DOWN) { mBits |= TAP_BOMB; }
+        else if (key == WatchUi.KEY_ENTER) { mBits |= TAP_SWAP; }
     }
 
     function release(key as WatchUi.Key) as Void {
-        if (key == WatchUi.KEY_ENTER) { mBits &= ~HELD_FIRE; }
+        // Held past the point where the watch would open a menu, UP comes up as MENU.
+        if (key == WatchUi.KEY_UP || key == WatchUi.KEY_MENU) { mBits &= ~HELD_FIRE; }
     }
 
-    function pause() as Void {
-        if (screen == SCREEN_HELP) { (mCoach as Coach).pause(); }
-        if (screen != SCREEN_PLAY || mPaused || mBy == BY_PILOT) { return; }
-        mPaused = true;
+    private function pause() as Void {
+        paused = true;
         mBits = 0;
         mHead = [big("PAUSED")];
         choices([["RESUME", :resume], ["START AGAIN", :again], ["GIVE UP", :quit]]);
@@ -195,7 +199,7 @@ class Flow {
     }
 
     private function back() as Void {
-        if (mPaused) { unpause(); }
+        if (paused) { unpause(); }
         else if (screen == SCREEN_STORY) { mAfterStory.invoke(); }
         else if (screen == SCREEN_MENU && mHead.size() > 0) { showMenu(); }
         else if (screen == SCREEN_MENU) { showTitle(); }
@@ -219,10 +223,9 @@ class Flow {
         else if (id == :scores) { showScores(-1); }
         else if (id == :help) { showHelp(); }
         else if (id == :music) { switchMusic(); }
-        else if (id == :menu) { showMenu(); }
+        else if (id == :menu || id == :quit) { showMenu(); }
         else if (id == :resume) { unpause(); }
         else if (id == :again) { startLevel(mPlaying, BY_PLAYER); }
-        else if (id == :quit) { giveUp(); }
         else if (id == :exit) { System.exit(); }
         else if (id instanceof Number) {
             if (id >= 100) { startReplay(id - 100); } else { startGame(id); }
@@ -347,7 +350,7 @@ class Flow {
         var old = world;
         if (old != null) { old.close(); }
         world = null;
-        mPaused = false;
+        paused = false;
     }
 
     // The mission card. The level loads behind it, a step a frame.
@@ -444,17 +447,13 @@ class Flow {
     }
 
     private function unpause() as Void {
-        mPaused = false;
+        paused = false;
         mHead = [];
-    }
-
-    private function giveUp() as Void {
-        if (mBy == BY_TAPE) { showReplays(); } else { showMenu(); }
     }
 
     private function playOn(dc as Graphics.Dc, ms as Number) as Void {
         var now = world as World;
-        if (mPaused) {
+        if (paused) {
             dc.setColor(0x030C22, 0x030C22);
             dc.clear();
             mHead[0].centre(dc, 100);
@@ -623,7 +622,7 @@ class Flow {
         } else if (screen == SCREEN_ENTRY) {
             entry(dc);
         } else if (screen == SCREEN_HELP) {
-            (mCoach as Coach).frame(dc, ms, mBits | mTouch);
+            (mCoach as Coach).frame(dc, ms, mBits | mTouch, thumb.zone);
             mBits &= HELD_FIRE;
         } else {
             page(dc);

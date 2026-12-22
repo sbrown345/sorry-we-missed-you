@@ -64,6 +64,11 @@ class Foes {
         mWorld = null;
     }
 
+    // A soldier who kneels shoots low, to be jumped. One who stands shoots high, to be ducked.
+    private function kneels(id as Number) as Boolean {
+        return id % 3 == 0;
+    }
+
     function census() as String {
         var out = "";
         for (var i = 0; i < count; i++) { if (mKind[i] <= COURIER) { out += " " + mKind[i] + ":" + mState[i] + "@" + (mX[i] >> 4) + "," + (mY[i] >> 4); } }
@@ -447,7 +452,8 @@ class Foes {
                 mMs[i] = 0;
                 if (far > 460 || !onScreen(row, world.camY)) { return; }
                 if (kind == TROOPER) { world.shots.add(ROCKET, x + mWay[i] * 60, row - 74, mWay[i] * 190, 34, 2600, NO_TARGET, 0); }
-                else { world.shots.aim(x + mWay[i] * 48, row - (mId[i] % 2 == 0 ? 52 : 34), 170); }
+                else if (kind == SOLDIER && kneels(mId[i])) { world.shots.aim(x + mWay[i] * 48, row - 34, 170, 26); }
+                else { world.shots.aim(x + mWay[i] * 48, row - 52, 170, 62); }
             }
             return;
         }
@@ -509,7 +515,7 @@ class Foes {
         mY[i] += ((y > high + 20 ? -40 : y < high - 20 ? 40 : 0) + (Wave.at((world.clock + mId[i] * 300) / 2) * 24 >> 8)) * ms >> 6;
         mWay[i] = x > hx ? -1 : 1;
         if (clock > 1500 && x < world.camX + SCREEN_W && x > world.camX && y > world.camY) {
-            world.shots.aim(x - 34, y + 20, 190);
+            world.shots.aim(x - 34, y + 20, 190, 40);
             // Two rounds, then a longer wait.
             mVy[i] = 1 - mVy[i];
             mMs[i] = mVy[i] == 1 ? 1280 : -300;
@@ -654,7 +660,7 @@ class Foes {
             var flying = state == FLUNG || state == AIRBORNE;
             if (kind == SOLDIER) {
                 if (state == ADVANCE) { frame = (clock + 60000) / 82 % 6; }
-                else if (state == ATTACK) { frame = ids[i] % 2 == 0 ? 6 : 7; }
+                else if (state == ATTACK) { frame = kneels(ids[i]) ? 7 : 6; }
                 else if (state == AIRBORNE) { frame = 2; }
                 else if (state == FLUNG) { frame = clock < 110 ? 8 : 9 + (clock / 150 & 1); }
                 else {

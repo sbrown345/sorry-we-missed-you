@@ -1,15 +1,8 @@
 import { beforeAll, expect, test } from "bun:test";
-import { readFileSync, realpathSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { build, callPath, GAME, resolvePath, Session, setPath } from "./game.ts";
 
-const linked = Bun.which("mj");
-const MJ = process.env.MJ ?? (linked && join(dirname(realpathSync(linked)), ".."));
-if (!MJ) throw new Error("Set MJ to a monkeyjump checkout, or run `bun link` in one.");
-const { buildAsync } = await import(join(MJ, "src/build/build.ts"));
-const { Session } = await import(join(MJ, "src/session.ts"));
-const { callPath, resolvePath, setPath } = await import(join(MJ, "src/sim/debug.ts"));
-
-const GAME = join(import.meta.dir, "..");
 const NO_FLOOR = 9999;
 const COLUMN_PX = 16;
 const SCREEN_PX = 466;
@@ -25,9 +18,7 @@ interface LevelMap {
 let prg = "";
 
 beforeAll(async () => {
-  const built = await buildAsync(GAME, {});
-  if (!built.ok) throw new Error(built.raw);
-  prg = built.prg;
+  prg = await build();
 }, 120_000);
 
 // The game's own rules, a step at a time, with nobody else about.

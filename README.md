@@ -12,20 +12,24 @@ The scenery was modelled in Blender. The sprites and story pictures were generat
 
 | Control | Action |
 | --- | --- |
-| Hold the left or right half of the screen | Run |
-| UP | Jump, and again in the air for a second jump |
-| START | Fire, aimed at the nearest target ahead. Hold to keep firing |
-| BACK | Grenade |
-| DOWN | Swap weapon |
-| Hold UP | Pause: resume, start again or give up |
+| Hold the left or right side of the screen | Run |
+| Tap the top | Hop. Hold it for a full jump, and tap again in the air for a second one |
+| Hold a top corner | Jump that way |
+| Hold the bottom | Duck. He can still fire |
+| UP | Fire, aimed at the nearest target ahead. Hold to keep firing |
+| DOWN | Grenade |
+| START | Swap weapon |
+| BACK | Pause: resume, start again or give up |
 
-**How to play** in the menu lets you try the buttons: each one lights up its line, and Dash does the move. Press BACK twice to leave.
+A soldier who stands shoots high, so duck. One who kneels shoots low, so jump. A finger can also slide from a side to the top. On the stolen drone, the top climbs and the bottom dives.
+
+**How to play** in the menu lets you try it all: the part of the screen you touch lights up, so does its line, and Dash does the move.
 
 To play it in a browser, export it as a web page:
 
 ```sh
 mj web . out/play.html --build --release --name "Sorry We Missed You" \
-  --controls "touch=Hold the left or right side of the screen to run, up=Jump, hold up=Pause, start=Fire, back=Grenade, down=Swap weapon"
+  --controls "touch=Hold a side to run / tap the top to jump / hold the bottom to duck, up=Fire, down=Grenade, start=Swap weapon, back=Pause"
 ```
 
 Dash has six parcels of health and three lives. Falling down a hole costs a parcel and puts him back where he last stood. Kills in quick succession raise a multiplier, up to 8. The five-round rifle never runs out, and the other four weapons are picked up along the way: a spreadsheet (spread gun), a laser pointer, a hot take (flamethrower) and push notifications (rockets). Finishing a level pays extra for time, health and taking no hits. The eight best scores keep their initials.
@@ -46,7 +50,7 @@ Leave the title alone and the game plays itself. On the title, DOWN starts a dem
 
 The game records each level you play. **Replays** in the menu plays the last run of each level back, START fast-forwards at four times the speed, and BACK stops.
 
-A tape holds the inputs, not the pictures. A frame is one byte, its length in milliseconds, plus a second byte when the buttons changed. The rules in `World.update` read only those bytes and one seeded random generator, so playing them back plays the level again. Smoke, sparks and scrap draw from a second generator, because how many appear depends on the frame rate. A two-minute level takes about 5 KB. Tapes are kept in `Application.Storage`, up to 24 KB a level.
+A tape holds the inputs, not the pictures. A frame is one byte, its length in milliseconds, plus one or two more when the buttons or the finger changed. The rules in `World.update` read only those bytes and one seeded random generator, so playing them back plays the level again. Smoke, sparks and scrap draw from a second generator, because how many appear depends on the frame rate. A two-minute level takes about 5 KB. Tapes are kept in `Application.Storage`, up to 24 KB a level.
 
 To check it, a test build recorded the autopilot through all five levels in `mj` and played each tape back. The clock, score, position, health, lives and ammunition at the end were the same for every level.
 
@@ -67,19 +71,19 @@ Each mission opens close on Dash and pulls back. The camera jumps in when a boss
 
 ## Keeping it quick
 
-`mj` predicts these times for the release build on the fēnix 9 Pro 51 mm, firmware 8.26, over 200 frames of the autopilot's run. They haven't been checked on the watch. On the title, `press up` once for each mission after the first, then `press down; wait N; frames 200`.
+`mj` predicts these times for the release build on the fēnix 9 Pro 51 mm, firmware 8.26, over 200 frames of the autopilot's run. They haven't been checked on the watch. A finger that slides costs more, because the watch charges for each move of it. On the title, `press up` once for each mission after the first, then `press down; wait N; frames 200`.
 
 | Scene | Script | fps | p50 | p95 |
 | --- | --- | --- | --- | --- |
-| Loading dock | mission 1, 14s | 28.1 | 33.4 ms | 60.3 ms |
-| Foundry | mission 1, 24s | 25.3 | 36.9 ms | 61.3 ms |
-| Train, rear wagons | mission 2, 16s | 23.4 | 40.7 ms | 76.2 ms |
-| Train, further on | mission 2, 24s | 41.1 | 23.8 ms | 33.3 ms |
-| Temple, server hall | mission 3, 16s | 43.1 | 22.8 ms | 33.6 ms |
-| Temple, the gorge | mission 3, 52s | 27.3 | 34.6 ms | 53.7 ms |
-| Tower, the street | mission 4, 30s | 40.9 | 24.0 ms | 25.2 ms |
-| Cloud, drone ride | mission 5, 16s | 25.2 | 37.9 ms | 55.9 ms |
-| M.U.M. | mission 5, 75s | 24.3 | 38.4 ms | 62.4 ms |
+| Loading dock | mission 1, 14s | 24.3 | 38.4 ms | 78.2 ms |
+| Foundry | mission 1, 24s | 22.9 | 41.7 ms | 67.5 ms |
+| Train, rear wagons | mission 2, 16s | 22.0 | 41.7 ms | 82.2 ms |
+| Train, further on | mission 2, 24s | 38.7 | 25.3 ms | 28.3 ms |
+| Temple, server hall | mission 3, 16s | 30.3 | 29.8 ms | 53.6 ms |
+| Temple, the gorge | mission 3, 52s | 21.7 | 44.1 ms | 62.4 ms |
+| Tower, the street | mission 4, 30s | 42.0 | 23.5 ms | 25.3 ms |
+| Cloud, drone ride | mission 5, 16s | 26.5 | 36.8 ms | 60.6 ms |
+| M.U.M. | mission 5, 75s | 25.0 | 37.1 ms | 60.2 ms |
 
 - The scenery is drawn before the game logic runs, followed by 13 tiny circles. The circles fill the GPU's command list, so the GPU starts on the scenery while the code is still busy (`Stage.submit`). In `mj` this costs 2 ms and saves 8. **It is untested on the watch.**
 - Smoke, sparks and scrap are never moved. Each remembers where, when and how fast it started, and drawing works out where it is now. When frames get long, fewer are made.
@@ -98,7 +102,7 @@ mj run . "wait 5s; press down; wait 20s; shot out/pier.png"
 MJ=path/to/monkeyjump bun test --timeout 30000
 ```
 
-The test drops Dash down every column of every gap and checks he lands back on firm ground. Without `MJ` it uses the checkout that `mj` is linked to.
+One test drops Dash down every column of every gap and checks he lands back on firm ground. The other plays with a simulated finger and buttons. Without `MJ` it uses the checkout that `mj` is linked to.
 
 ## Rebuild the art
 

@@ -23,7 +23,7 @@ class Pilot {
         mStuckMs += ms;
         mTurn++;
         // Every other frame is quick enough, and the held buttons stay held.
-        if ((mTurn & 1) == 0) { return mBits & (HELD_LEFT | HELD_RIGHT | HELD_FIRE); }
+        if ((mTurn & 1) == 0) { return mBits & HOLDS; }
         var hero = world.hero;
         var hx = hero.x >> 4;
         var hy = hero.y >> 4;
@@ -50,7 +50,10 @@ class Pilot {
         else if (world.level.route.size() > 0 && !fighting) { bits = climb(world, hx, hy); }
         else { bits = go(world, hx, hy, gap, fighting); }
         var threat = world.shots.threat(hx, hy);
-        if (!mOnLift && threat < 84 && threat > 14 && !hero.airborne()) { bits |= TAP_JUMP; }
+        if (!mOnLift && threat < 84 && !hero.airborne()) {
+            if (world.shots.ducks) { bits = HELD_DOWN; }
+            else if (threat > 14) { bits |= TAP_JUMP; }
+        }
         if (gap < 330) {
             bits |= HELD_FIRE;
             if (gap > 110 && random() < 9) { bits |= TAP_BOMB; }
@@ -65,6 +68,7 @@ class Pilot {
         if ((bits & TAP_JUMP) != 0) {
             if (mJumpMs > 0) { bits &= ~TAP_JUMP; } else { mJumpMs = 260; }
         }
+        if (!world.flying) { bits |= HELD_JUMP; }
         mBits = bits;
         return bits;
     }
