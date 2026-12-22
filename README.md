@@ -28,9 +28,10 @@ A soldier who stands shoots high, so duck. One who kneels shoots low, so jump. A
 To play it in a browser, export it as a web page:
 
 ```sh
-mj web . out/play.html --build --release --name "Sorry We Missed You" \
-  --controls "touch=Hold a side to run / tap the top to jump / hold the bottom to duck, up=Fire, down=Grenade, start=Swap weapon, back=Pause"
+mj web . out/play.html --build --release
 ```
+
+`web.json` holds the page's title, colours and control labels.
 
 Dash has six parcels of health and three lives. Falling down a hole costs a parcel and puts him back where he last stood. Kills in quick succession raise a multiplier, up to 8. The five-round rifle never runs out, and the other four weapons are picked up along the way: a spreadsheet (spread gun), a laser pointer, a hot take (flamethrower) and push notifications (rockets). Finishing a level pays extra for time, health and taking no hits. The eight best scores keep their initials.
 
@@ -94,7 +95,7 @@ Each mission opens close on Dash and pulls back. The camera jumps in when a boss
 
 ## Build
 
-The game is built, run and timed with [monkeyjump](https://github.com/sbrown345/monkeyjump)'s `mj`. It needs commit `90ccb37` or later, because the replays keep ByteArrays in `Application.Storage`.
+The game is built, run and timed with [monkeyjump](https://github.com/sbrown345/monkeyjump)'s `mj`. It needs commit `804db47` or later, for `web.json`.
 
 ```sh
 mj build . --release
