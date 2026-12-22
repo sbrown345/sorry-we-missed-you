@@ -251,6 +251,13 @@ class Foes {
         return false;
     }
 
+    // Once for each cat. In a long fight beside one it would never stop.
+    private function meow(world as World, i as Number) as Void {
+        if (mHp[i] <= 0) { return; }
+        mHp[i] = 0;
+        world.sound.play(SOUND_CAT);
+    }
+
     private function harm(i as Number, damage as Number, blast as Boolean) as Void {
         var world = mWorld as World;
         var kind = mKind[i];
@@ -259,9 +266,9 @@ class Foes {
         if (kind == INTERN) { return; }
         if (kind == VACUUM || kind == COW) {
             if (mFlash[i] <= 0) {
-                mFlash[i] = 900;
+                mFlash[i] = 6000;
                 world.hud.popup(kind == COW ? "MOO." : "MEOW.", x, y - 80, world.clock);
-                world.sound.play(SOUND_CAT);
+                if (kind == VACUUM) { meow(world, i); }
             }
             return;
         }
@@ -596,7 +603,7 @@ class Foes {
             if (close && mState[i] == ADVANCE) {
                 mState[i] = ATTACK;
                 world.bonus(200, "GOOD CAT", x, y - 80);
-                world.sound.play(SOUND_CAT);
+                meow(world, i);
             }
             return false;
         }
