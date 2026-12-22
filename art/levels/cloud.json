@@ -1,0 +1,279 @@
+{
+ "width": 3360,
+ "height": 466,
+ "floors": [
+  [
+   58,
+   288,
+   348,
+   348
+  ],
+  [
+   360,
+   490,
+   299,
+   299
+  ],
+  [
+   557,
+   634,
+   329,
+   329
+  ],
+  [
+   701,
+   1214,
+   348,
+   348
+  ],
+  [
+   1214,
+   1320,
+   348,
+   304
+  ],
+  [
+   1320,
+   1752,
+   304,
+   304
+  ],
+  [
+   1752,
+   1848,
+   304,
+   348
+  ],
+  [
+   1848,
+   2045,
+   348,
+   348
+  ],
+  [
+   2126,
+   3360,
+   348,
+   348
+  ]
+ ],
+ "ledges": [
+  [
+   413,
+   600,
+   227
+  ],
+  [
+   826,
+   1008,
+   281
+  ],
+  [
+   1042,
+   1301,
+   211
+  ],
+  [
+   1354,
+   1488,
+   211
+  ],
+  [
+   1579,
+   1738,
+   234
+  ],
+  [
+   1896,
+   2006,
+   281
+  ],
+  [
+   2045,
+   2160,
+   214
+  ],
+  [
+   2194,
+   2328,
+   276
+  ],
+  [
+   2477,
+   2621,
+   263
+  ],
+  [
+   3206,
+   3346,
+   263
+  ]
+ ],
+ "spots": [
+  {
+   "kind": "start",
+   "x": 154,
+   "y": 348,
+   "note": "he drops off the drone onto the painted parcel"
+  },
+  {
+   "kind": "barrel",
+   "x": 461,
+   "y": 299,
+   "note": "on the big engine"
+  },
+  {
+   "kind": "enemy",
+   "x": 506,
+   "y": 227,
+   "note": "a sniper over the engines"
+  },
+  {
+   "kind": "gag",
+   "x": 595,
+   "y": 329,
+   "note": "a penguin with a suitcase, waiting for a flight"
+  },
+  {
+   "kind": "crate",
+   "x": 782,
+   "y": 348,
+   "note": "just inside the hull"
+  },
+  {
+   "kind": "crate",
+   "x": 917,
+   "y": 281,
+   "note": "rides among the parcels"
+  },
+  {
+   "kind": "gag",
+   "x": 922,
+   "y": 348,
+   "note": "a customs officer asleep on a rubber stamp, under the belt"
+  },
+  {
+   "kind": "barrel",
+   "x": 1027,
+   "y": 348,
+   "note": "beside the scanner"
+  },
+  {
+   "kind": "enemy",
+   "x": 1152,
+   "y": 348,
+   "note": "guards the scanner"
+  },
+  {
+   "kind": "enemy",
+   "x": 1171,
+   "y": 211,
+   "note": "fires along the upper belt"
+  },
+  {
+   "kind": "barrel",
+   "x": 1344,
+   "y": 304,
+   "note": "at the edge of the ball pit"
+  },
+  {
+   "kind": "gag",
+   "x": 1421,
+   "y": 211,
+   "note": "a meeting that could have been an email"
+  },
+  {
+   "kind": "gag",
+   "x": 1603,
+   "y": 304,
+   "note": "a contractor in a beanbag who can't get up"
+  },
+  {
+   "kind": "enemy",
+   "x": 1658,
+   "y": 234,
+   "note": "under the posters"
+  },
+  {
+   "kind": "crate",
+   "x": 1728,
+   "y": 304,
+   "note": "below the last poster"
+  },
+  {
+   "kind": "enemy",
+   "x": 1949,
+   "y": 348,
+   "note": "in front of the racks"
+  },
+  {
+   "kind": "barrel",
+   "x": 2016,
+   "y": 348,
+   "note": "at the lip of the shaft"
+  },
+  {
+   "kind": "enemy",
+   "x": 2102,
+   "y": 214,
+   "note": "swings over the shaft"
+  },
+  {
+   "kind": "gag",
+   "x": 2261,
+   "y": 348,
+   "note": "a robot monk dusting a rack"
+  },
+  {
+   "kind": "gag",
+   "x": 2261,
+   "y": 276,
+   "note": "the organist, a robot dog"
+  },
+  {
+   "kind": "crate",
+   "x": 2371,
+   "y": 348,
+   "note": "outside the confessional"
+  },
+  {
+   "kind": "barrel",
+   "x": 2707,
+   "y": 348,
+   "note": "between the left ledge and the boss"
+  },
+  {
+   "kind": "boss",
+   "x": 3030,
+   "y": 348,
+   "note": "M.U.M.'s face, centred 230 px above the floor in the socket"
+  }
+ ],
+ "areas": [
+  {
+   "x0": 0,
+   "x1": 701,
+   "name": "PROW"
+  },
+  {
+   "x0": 701,
+   "x1": 1320,
+   "name": "CUSTOMS"
+  },
+  {
+   "x0": 1320,
+   "x1": 1848,
+   "name": "CULTURE"
+  },
+  {
+   "x0": 1848,
+   "x1": 2419,
+   "name": "SERVER CATHEDRAL"
+  },
+  {
+   "x0": 2419,
+   "x1": 3360,
+   "name": "M.U.M."
+  }
+ ]
+}

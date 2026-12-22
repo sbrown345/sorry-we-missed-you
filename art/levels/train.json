@@ -1,0 +1,344 @@
+{
+ "width": 4080,
+ "height": 466,
+ "floors": [
+  [
+   0,
+   110,
+   343,
+   343
+  ],
+  [
+   110,
+   384,
+   287,
+   287
+  ],
+  [
+   451,
+   648,
+   329,
+   329
+  ],
+  [
+   648,
+   850,
+   285,
+   285
+  ],
+  [
+   922,
+   979,
+   322,
+   322
+  ],
+  [
+   979,
+   1282,
+   381,
+   381
+  ],
+  [
+   1282,
+   1334,
+   322,
+   322
+  ],
+  [
+   1334,
+   1406,
+   385,
+   385
+  ],
+  [
+   1406,
+   1805,
+   357,
+   357
+  ],
+  [
+   1805,
+   1853,
+   329,
+   329
+  ],
+  [
+   1915,
+   2203,
+   294,
+   294
+  ],
+  [
+   2285,
+   2659,
+   371,
+   371
+  ],
+  [
+   2726,
+   2789,
+   329,
+   329
+  ],
+  [
+   2789,
+   3072,
+   283,
+   283
+  ],
+  [
+   3072,
+   3139,
+   385,
+   385
+  ],
+  [
+   3139,
+   3475,
+   383,
+   383
+  ],
+  [
+   3547,
+   4080,
+   362,
+   362
+  ]
+ ],
+ "ledges": [
+  [
+   1037,
+   1243,
+   268
+  ],
+  [
+   1099,
+   1186,
+   323
+  ],
+  [
+   1435,
+   1598,
+   296
+  ],
+  [
+   1608,
+   1790,
+   243
+  ],
+  [
+   1675,
+   1786,
+   183
+  ],
+  [
+   2429,
+   2515,
+   287
+  ],
+  [
+   3144,
+   3470,
+   278
+  ],
+  [
+   3374,
+   3432,
+   327
+  ]
+ ],
+ "spots": [
+  {
+   "kind": "start",
+   "x": 58,
+   "y": 343,
+   "note": "the brake van's veranda, between the tail lamps"
+  },
+  {
+   "kind": "enemy",
+   "x": 317,
+   "y": 287,
+   "note": "first contractor, asleep on his rifle"
+  },
+  {
+   "kind": "barrel",
+   "x": 605,
+   "y": 329,
+   "note": "on the tanker marked LIQUID ASSETS"
+  },
+  {
+   "kind": "enemy",
+   "x": 782,
+   "y": 285,
+   "note": "holds the high tanker"
+  },
+  {
+   "kind": "crate",
+   "x": 1027,
+   "y": 381
+  },
+  {
+   "kind": "gag",
+   "x": 1142,
+   "y": 323,
+   "note": "a contractor sitting on the parcels, opening somebody else's post"
+  },
+  {
+   "kind": "enemy",
+   "x": 1195,
+   "y": 268,
+   "note": "rocket trooper on the gantry"
+  },
+  {
+   "kind": "barrel",
+   "x": 1075,
+   "y": 381,
+   "note": "under the gantry"
+  },
+  {
+   "kind": "crate",
+   "x": 1450,
+   "y": 357
+  },
+  {
+   "kind": "enemy",
+   "x": 1651,
+   "y": 243,
+   "note": "on the office roof"
+  },
+  {
+   "kind": "crate",
+   "x": 1757,
+   "y": 183,
+   "note": "reward for the upper route"
+  },
+  {
+   "kind": "enemy",
+   "x": 1738,
+   "y": 357,
+   "note": "outside the office"
+  },
+  {
+   "kind": "barrel",
+   "x": 1968,
+   "y": 294,
+   "note": "well away from the giraffe"
+  },
+  {
+   "kind": "gag",
+   "x": 2155,
+   "y": 294,
+   "note": "a contractor feeding the giraffe"
+  },
+  {
+   "kind": "barrel",
+   "x": 2314,
+   "y": 371
+  },
+  {
+   "kind": "gag",
+   "x": 2573,
+   "y": 371,
+   "note": "the householder in a dressing gown, holding a mug"
+  },
+  {
+   "kind": "enemy",
+   "x": 2621,
+   "y": 371,
+   "note": "behind the garden gate"
+  },
+  {
+   "kind": "enemy",
+   "x": 2890,
+   "y": 283
+  },
+  {
+   "kind": "gag",
+   "x": 3019,
+   "y": 283,
+   "note": "a waiter with a tray, crossing the roof as if this were normal"
+  },
+  {
+   "kind": "enemy",
+   "x": 3259,
+   "y": 383,
+   "note": "robot dog between the chutes"
+  },
+  {
+   "kind": "barrel",
+   "x": 3341,
+   "y": 383
+  },
+  {
+   "kind": "crate",
+   "x": 3182,
+   "y": 278,
+   "note": "reward for the roof route"
+  },
+  {
+   "kind": "enemy",
+   "x": 3427,
+   "y": 278,
+   "note": "shoots at whoever leaves the sorting wagon"
+  },
+  {
+   "kind": "crate",
+   "x": 3586,
+   "y": 362,
+   "note": "ammunition before the boss"
+  },
+  {
+   "kind": "boss",
+   "x": 3912,
+   "y": 362,
+   "note": "NEXT DAY AIR flies in from the right, in front of the engine"
+  }
+ ],
+ "areas": [
+  {
+   "x0": 0,
+   "x1": 446,
+   "name": "brake van"
+  },
+  {
+   "x0": 446,
+   "x1": 922,
+   "name": "tankers"
+  },
+  {
+   "x0": 922,
+   "x1": 1406,
+   "name": "lost parcels"
+  },
+  {
+   "x0": 1406,
+   "x1": 1915,
+   "name": "container stack"
+  },
+  {
+   "x0": 1915,
+   "x1": 2285,
+   "name": "livestock"
+  },
+  {
+   "x0": 2285,
+   "x1": 2726,
+   "name": "detached house"
+  },
+  {
+   "x0": 2726,
+   "x1": 3139,
+   "name": "quiet coach"
+  },
+  {
+   "x0": 3139,
+   "x1": 3547,
+   "name": "sorting wagon"
+  },
+  {
+   "x0": 3547,
+   "x1": 4080,
+   "name": "boss: the engine"
+  }
+ ]
+}

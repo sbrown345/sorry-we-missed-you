@@ -1,0 +1,7 @@
+<resources>
+    <jsonData id="CloudLevel" filename="cloud.json"/>
+    <jsonData id="PierLevel" filename="pier.json"/>
+    <jsonData id="TempleLevel" filename="temple.json"/>
+    <jsonData id="TowerLevel" filename="tower.json"/>
+    <jsonData id="TrainLevel" filename="train.json"/>
+</resources>

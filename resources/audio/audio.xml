@@ -1,0 +1,33 @@
+<resources>
+    <audios>
+        <audio id="MusicScores" filename="music_scores.ogg"/>
+        <audio id="MusicStory" filename="music_story.ogg"/>
+        <audio id="MusicTitle" filename="music_title.ogg"/>
+        <audio id="SfxBark" filename="sfx_bark.wav"/>
+        <audio id="SfxBoomA" filename="sfx_boom_a.wav"/>
+        <audio id="SfxBoomB" filename="sfx_boom_b.wav"/>
+        <audio id="SfxBossdown" filename="sfx_bossdown.wav"/>
+        <audio id="SfxBurstA" filename="sfx_burst_a.wav"/>
+        <audio id="SfxBurstB" filename="sfx_burst_b.wav"/>
+        <audio id="SfxCat" filename="sfx_cat.wav"/>
+        <audio id="SfxChirp" filename="sfx_chirp.wav"/>
+        <audio id="SfxFlameA" filename="sfx_flame_a.wav"/>
+        <audio id="SfxFlameB" filename="sfx_flame_b.wav"/>
+        <audio id="SfxGoose" filename="sfx_goose.wav"/>
+        <audio id="SfxHurt" filename="sfx_hurt.wav"/>
+        <audio id="SfxJump" filename="sfx_jump.wav"/>
+        <audio id="SfxLaserA" filename="sfx_laser_a.wav"/>
+        <audio id="SfxLaserB" filename="sfx_laser_b.wav"/>
+        <audio id="SfxMega" filename="sfx_mega.wav"/>
+        <audio id="SfxPickup" filename="sfx_pickup.wav"/>
+        <audio id="SfxRocket" filename="sfx_rocket.wav"/>
+        <audio id="SfxSelect" filename="sfx_select.wav"/>
+        <audio id="SfxSilence" filename="sfx_silence.wav"/>
+        <audio id="SfxSpreadA" filename="sfx_spread_a.wav"/>
+        <audio id="SfxSpreadB" filename="sfx_spread_b.wav"/>
+        <audio id="SfxSqueak" filename="sfx_squeak.wav"/>
+        <audio id="SfxStar" filename="sfx_star.wav"/>
+        <audio id="SfxStart" filename="sfx_start.wav"/>
+        <audio id="SfxSwap" filename="sfx_swap.wav"/>
+    </audios>
+</resources>

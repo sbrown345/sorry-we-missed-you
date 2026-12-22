@@ -1,0 +1,337 @@
+{
+ "width": 640,
+ "height": 2700,
+ "ground_px": 2582,
+ "floors": [
+  [
+   0,
+   640,
+   2582,
+   2582
+  ],
+  [
+   0,
+   640,
+   356,
+   356
+  ]
+ ],
+ "ledges": [
+  [
+   390,
+   590,
+   2510
+  ],
+  [
+   225,
+   355,
+   2440
+  ],
+  [
+   60,
+   195,
+   2372
+  ],
+  [
+   225,
+   350,
+   2306
+  ],
+  [
+   365,
+   640,
+   2250
+  ],
+  [
+   215,
+   355,
+   2110
+  ],
+  [
+   40,
+   175,
+   2040
+  ],
+  [
+   545,
+   640,
+   1970
+  ],
+  [
+   215,
+   355,
+   1830
+  ],
+  [
+   175,
+   355,
+   1690
+  ],
+  [
+   15,
+   175,
+   1618
+  ],
+  [
+   215,
+   380,
+   1546
+  ],
+  [
+   410,
+   600,
+   1474
+  ],
+  [
+   225,
+   380,
+   1402
+  ],
+  [
+   415,
+   640,
+   1330
+  ],
+  [
+   0,
+   385,
+   1258
+  ],
+  [
+   285,
+   430,
+   1078
+  ],
+  [
+   470,
+   610,
+   1005
+  ],
+  [
+   0,
+   95,
+   987
+  ],
+  [
+   285,
+   430,
+   897
+  ],
+  [
+   285,
+   430,
+   717
+  ],
+  [
+   465,
+   610,
+   648
+  ],
+  [
+   290,
+   430,
+   579
+  ],
+  [
+   115,
+   255,
+   510
+  ],
+  [
+   290,
+   430,
+   441
+  ]
+ ],
+ "lifts": [
+  {
+   "x": 450,
+   "y0": 2222,
+   "y1": 1690
+  },
+  {
+   "x": 190,
+   "y0": 1230,
+   "y1": 717
+  }
+ ],
+ "spots": [
+  {
+   "kind": "start",
+   "x": 60,
+   "y": 2582
+  },
+  {
+   "kind": "enemy",
+   "x": 330,
+   "y": 2582,
+   "note": "doorman"
+  },
+  {
+   "kind": "barrel",
+   "x": 625,
+   "y": 2582,
+   "note": "against the van's nose"
+  },
+  {
+   "kind": "crate",
+   "x": 90,
+   "y": 2372
+  },
+  {
+   "kind": "enemy",
+   "x": 540,
+   "y": 2510,
+   "note": "on the van's roof"
+  },
+  {
+   "kind": "enemy",
+   "x": 610,
+   "y": 2250
+  },
+  {
+   "kind": "enemy",
+   "x": 290,
+   "y": 2110,
+   "note": "fires into the first shaft"
+  },
+  {
+   "kind": "crate",
+   "x": 70,
+   "y": 2040,
+   "note": "off the main route"
+  },
+  {
+   "kind": "gag",
+   "x": 140,
+   "y": 2040,
+   "note": "window cleaner on a tea break, facing away from the fight"
+  },
+  {
+   "kind": "barrel",
+   "x": 620,
+   "y": 1970
+  },
+  {
+   "kind": "enemy",
+   "x": 580,
+   "y": 1970,
+   "note": "fires into the first shaft"
+  },
+  {
+   "kind": "enemy",
+   "x": 280,
+   "y": 1830,
+   "note": "fires into the first shaft"
+  },
+  {
+   "kind": "gag",
+   "x": 70,
+   "y": 1618,
+   "note": "soldier holding an umbrella over his sandwich"
+  },
+  {
+   "kind": "barrel",
+   "x": 430,
+   "y": 1474
+  },
+  {
+   "kind": "enemy",
+   "x": 560,
+   "y": 1474
+  },
+  {
+   "kind": "enemy",
+   "x": 560,
+   "y": 1330
+  },
+  {
+   "kind": "crate",
+   "x": 440,
+   "y": 1330
+  },
+  {
+   "kind": "barrel",
+   "x": 370,
+   "y": 1258
+  },
+  {
+   "kind": "enemy",
+   "x": 360,
+   "y": 1078,
+   "note": "fires into the second shaft"
+  },
+  {
+   "kind": "crate",
+   "x": 580,
+   "y": 1005,
+   "note": "off the main route"
+  },
+  {
+   "kind": "enemy",
+   "x": 50,
+   "y": 987,
+   "note": "fires into the second shaft"
+  },
+  {
+   "kind": "enemy",
+   "x": 360,
+   "y": 897,
+   "note": "fires into the second shaft"
+  },
+  {
+   "kind": "enemy",
+   "x": 560,
+   "y": 648
+  },
+  {
+   "kind": "gag",
+   "x": 140,
+   "y": 510,
+   "note": "executive in a bathrobe signing for a parcel that isn't theirs"
+  },
+  {
+   "kind": "boss",
+   "x": 320,
+   "y": 170,
+   "note": "STREAK FREE holds the neon letters, then climbs down the glass"
+  }
+ ],
+ "areas": [
+  {
+   "x0": 0,
+   "x1": 640,
+   "y0": 2250,
+   "y1": 2700,
+   "name": "Street and lobby"
+  },
+  {
+   "x0": 0,
+   "x1": 640,
+   "y0": 1550,
+   "y1": 2250,
+   "name": "Open-plan offices"
+  },
+  {
+   "x0": 0,
+   "x1": 640,
+   "y0": 1258,
+   "y1": 1550,
+   "name": "Floor 13, under construction"
+  },
+  {
+   "x0": 0,
+   "x1": 640,
+   "y0": 368,
+   "y1": 1258,
+   "name": "Executive floors"
+  },
+  {
+   "x0": 0,
+   "x1": 640,
+   "y0": 0,
+   "y1": 368,
+   "name": "Roof"
+  }
+ ]
+}

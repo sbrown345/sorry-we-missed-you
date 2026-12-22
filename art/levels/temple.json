@@ -1,0 +1,395 @@
+{
+ "width": 3216,
+ "height": 760,
+ "ground_px": 470,
+ "floors": [
+  [
+   0,
+   432,
+   470,
+   470
+  ],
+  [
+   432,
+   696,
+   470,
+   675
+  ],
+  [
+   696,
+   1248,
+   675,
+   675
+  ],
+  [
+   1248,
+   1512,
+   675,
+   470
+  ],
+  [
+   1512,
+   1565,
+   470,
+   470
+  ],
+  [
+   2074,
+   2160,
+   470,
+   470
+  ],
+  [
+   2160,
+   2424,
+   470,
+   675
+  ],
+  [
+   2424,
+   3216,
+   675,
+   675
+  ]
+ ],
+ "ledges": [
+  [
+   197,
+   302,
+   401
+  ],
+  [
+   216,
+   317,
+   291
+  ],
+  [
+   322,
+   427,
+   347
+  ],
+  [
+   331,
+   456,
+   235
+  ],
+  [
+   461,
+   571,
+   235
+  ],
+  [
+   533,
+   979,
+   470
+  ],
+  [
+   571,
+   979,
+   236
+  ],
+  [
+   979,
+   1099,
+   237
+  ],
+  [
+   984,
+   1046,
+   540
+  ],
+  [
+   1027,
+   1123,
+   408
+  ],
+  [
+   1051,
+   1411,
+   470
+  ],
+  [
+   1070,
+   1147,
+   607
+  ],
+  [
+   1102,
+   1159,
+   292
+  ],
+  [
+   1162,
+   1248,
+   350
+  ],
+  [
+   1176,
+   1354,
+   237
+  ],
+  [
+   1421,
+   1546,
+   265
+  ],
+  [
+   1603,
+   1790,
+   302
+  ],
+  [
+   1637,
+   1714,
+   498
+  ],
+  [
+   1790,
+   1867,
+   456
+  ],
+  [
+   1862,
+   2026,
+   302
+  ],
+  [
+   1939,
+   2006,
+   493
+  ],
+  [
+   2064,
+   2222,
+   299
+  ],
+  [
+   2242,
+   2429,
+   470
+  ],
+  [
+   2285,
+   2366,
+   377
+  ],
+  [
+   2467,
+   2539,
+   531
+  ],
+  [
+   2640,
+   2707,
+   596
+  ]
+ ],
+ "spots": [
+  {
+   "kind": "start",
+   "x": 67,
+   "y": 470,
+   "note": "beside the tent"
+  },
+  {
+   "kind": "gag",
+   "x": 163,
+   "y": 470,
+   "note": "a contractor toasting a marshmallow at the camp fire"
+  },
+  {
+   "kind": "enemy",
+   "x": 264,
+   "y": 291,
+   "note": "looks down on the crashed drone"
+  },
+  {
+   "kind": "crate",
+   "x": 350,
+   "y": 235,
+   "note": "undelivered mail"
+  },
+  {
+   "kind": "gag",
+   "x": 514,
+   "y": 235,
+   "note": "a monkey running off with a parcel"
+  },
+  {
+   "kind": "barrel",
+   "x": 605,
+   "y": 470,
+   "note": ""
+  },
+  {
+   "kind": "gag",
+   "x": 744,
+   "y": 470,
+   "note": "a tourist contractor taking a selfie between the heads"
+  },
+  {
+   "kind": "enemy",
+   "x": 634,
+   "y": 236,
+   "note": "covers the bridge"
+  },
+  {
+   "kind": "barrel",
+   "x": 864,
+   "y": 236,
+   "note": ""
+  },
+  {
+   "kind": "crate",
+   "x": 768,
+   "y": 675,
+   "note": "crypt"
+  },
+  {
+   "kind": "enemy",
+   "x": 922,
+   "y": 675,
+   "note": "crypt, by the sarcophagus"
+  },
+  {
+   "kind": "barrel",
+   "x": 1008,
+   "y": 675,
+   "note": "crypt, next to the climbing rack"
+  },
+  {
+   "kind": "gag",
+   "x": 1195,
+   "y": 675,
+   "note": "a contractor mopping the flooded crypt"
+  },
+  {
+   "kind": "enemy",
+   "x": 1018,
+   "y": 237,
+   "note": ""
+  },
+  {
+   "kind": "barrel",
+   "x": 1176,
+   "y": 470,
+   "note": ""
+  },
+  {
+   "kind": "gag",
+   "x": 1286,
+   "y": 470,
+   "note": "a gardener watering a network cable, sparks"
+  },
+  {
+   "kind": "enemy",
+   "x": 1219,
+   "y": 350,
+   "note": ""
+  },
+  {
+   "kind": "crate",
+   "x": 1334,
+   "y": 237,
+   "note": ""
+  },
+  {
+   "kind": "enemy",
+   "x": 1469,
+   "y": 265,
+   "note": "covers the rope bridge"
+  },
+  {
+   "kind": "enemy",
+   "x": 1982,
+   "y": 302,
+   "note": ""
+  },
+  {
+   "kind": "barrel",
+   "x": 2107,
+   "y": 470,
+   "note": "far bank"
+  },
+  {
+   "kind": "crate",
+   "x": 2189,
+   "y": 299,
+   "note": ""
+  },
+  {
+   "kind": "enemy",
+   "x": 2328,
+   "y": 377,
+   "note": ""
+  },
+  {
+   "kind": "barrel",
+   "x": 2270,
+   "y": 470,
+   "note": ""
+  },
+  {
+   "kind": "enemy",
+   "x": 2400,
+   "y": 470,
+   "note": ""
+  },
+  {
+   "kind": "gag",
+   "x": 2592,
+   "y": 675,
+   "note": "a contractor stuffing graphics cards down their trousers"
+  },
+  {
+   "kind": "barrel",
+   "x": 2458,
+   "y": 675,
+   "note": "treasury floor"
+  },
+  {
+   "kind": "crate",
+   "x": 2741,
+   "y": 675,
+   "note": "arena, left edge"
+  },
+  {
+   "kind": "boss",
+   "x": 2886,
+   "y": 675,
+   "note": "the python comes out of the idol's mouth, 190 px above this row"
+  }
+ ],
+ "areas": [
+  {
+   "x0": 0,
+   "x1": 432,
+   "name": "jungle clearing"
+  },
+  {
+   "x0": 432,
+   "x1": 931,
+   "name": "temple gate"
+  },
+  {
+   "x0": 931,
+   "x1": 1565,
+   "name": "hall of cables"
+  },
+  {
+   "x0": 1565,
+   "x1": 2074,
+   "name": "waterfall gorge"
+  },
+  {
+   "x0": 2074,
+   "x1": 2698,
+   "name": "treasury"
+  },
+  {
+   "x0": 2698,
+   "x1": 3216,
+   "name": "snake pit"
+  }
+ ]
+}
