@@ -2,6 +2,8 @@ import Toybox.Application;
 import Toybox.Lang;
 
 const SCORE_ROWS = 8;
+// As wide as the table has room for beside a six-figure score.
+const NAME_LETTERS = 7;
 
 typedef Score as [String, Number];
 
@@ -29,6 +31,34 @@ module Scores {
         out.add([name, score]);
         out.addAll(rows.slice(at, SCORE_ROWS - 1));
         Application.Storage.setValue("scores", out as Array<Application.Storage.ValueType>);
+    }
+
+    // A typed name in the capitals and signs the game's lettering has, or "" when none of it can be drawn.
+    function spell(typed as String) as String {
+        var letters = typed.toUpper().toCharArray();
+        var name = "";
+        var gap = "";
+        for (var i = 0; i < letters.size(); i++) {
+            var letter = letters[i].toString();
+            if (letter.equals(" ")) {
+                gap = name.length() == 0 ? "" : " ";
+            } else if (CHARACTERS.find(letter) != null) {
+                if (name.length() + gap.length() >= NAME_LETTERS) { break; }
+                name += gap + letter;
+                gap = "";
+            }
+        }
+        return name;
+    }
+
+    // The name typed last time, so nobody types it twice.
+    function signer() as String {
+        var saved = Application.Storage.getValue("name") as String?;
+        return saved == null ? "" : saved;
+    }
+
+    function remember(name as String) as Void {
+        Application.Storage.setValue("name", name);
     }
 
     function taught() as Boolean {

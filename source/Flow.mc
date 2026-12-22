@@ -81,6 +81,7 @@ class Flow {
     private var mReview as Paragraph?;
     private var mInitials as Array<Number> = [0, 0, 0];
     private var mLetter as Number = 0;
+    private var mDown as Boolean = false;
     private var mTotal as Number = 0;
 
     function initialize() {
@@ -137,6 +138,9 @@ class Flow {
 
     // The finger landed, lifted or slid to another zone.
     function touched() as Void {
+        var lifted = mDown && thumb.zone == NO_ZONE;
+        mDown = thumb.zone != NO_ZONE;
+        if (lifted && screen == SCREEN_ENTRY) { askName(); }
         var before = mTouch;
         mTouch = thumb.bits();
         if ((mTouch & ~before & HELD_JUMP) != 0 && (screen == SCREEN_PLAY || screen == SCREEN_HELP)) { mBits |= TAP_JUMP; }
@@ -633,18 +637,34 @@ class Flow {
         enter(SCREEN_ENTRY, null, false);
         mInitials = [3, 5, 0];
         mLetter = 0;
-        mHead = [blue("SIGN HERE"), white("UP, DOWN, START"), blue(mTotal.toString())];
+        mHead = [blue("SIGN HERE"), white("UP, DOWN, START"), blue(mTotal.toString()), white("TAP TO TYPE")];
         sound.music(MUSIC_SCORES);
+        askName();
+    }
+
+    // The watch's own keyboard goes on top. BACK there leaves the three initials to set with the buttons.
+    private function askName() as Void {
+        WatchUi.pushView(new WatchUi.TextPicker(Scores.signer()), new Signature(self), WatchUi.SLIDE_UP);
+    }
+
+    function signed(typed as String) as Void {
+        var name = Scores.spell(typed);
+        if (name.length() == 0) { return; }
+        Scores.remember(name);
+        sign(name);
+    }
+
+    private function sign(name as String) as Void {
+        var row = Scores.place(mTotal);
+        Scores.insert(name, mTotal);
+        showScores(row);
     }
 
     private function nextLetter() as Void {
         mLetter++;
         if (mLetter < 3) { return; }
         var letters = CHARACTERS.toCharArray();
-        var name = letters[mInitials[0]].toString() + letters[mInitials[1]] + letters[mInitials[2]];
-        var row = Scores.place(mTotal);
-        Scores.insert(name, mTotal);
-        showScores(row);
+        sign(letters[mInitials[0]].toString() + letters[mInitials[1]] + letters[mInitials[2]]);
     }
 
     private function entry(dc as Graphics.Dc) as Void {
@@ -660,6 +680,7 @@ class Flow {
             dc.fillRectangle(x, 250, 50, 5);
         }
         mHead[1].centre(dc, 300);
+        mHead[3].centre(dc, 336);
     }
 
     private function showScores(mine as Number) as Void {
@@ -753,8 +774,8 @@ class Flow {
             for (var i = 0; i < mRows.size() && mMs > i * 90; i++) {
                 var y = 124 + i * 31;
                 if (i == mChoice && (mMs >> 8 & 1) == 1) { continue; }
-                mRows[i][0].draw(dc, 112, y);
-                mRows[i][1].draw(dc, 362 - mRows[i][1].width, y);
+                mRows[i][0].draw(dc, 100, y);
+                mRows[i][1].draw(dc, 370 - mRows[i][1].width, y);
             }
         }
     }
@@ -790,5 +811,23 @@ class Flow {
             (lit ? mChoicesLit : mChoices)[i].draw(dc, x + 44, y);
             if (lit) { dc.drawBitmap(x - 24 - (Wave.at(mMs) * 4 >> 8), y + 5, mArt.rounds.buffers[1]); }
         }
+    }
+}
+
+class Signature extends WatchUi.TextPickerDelegate {
+    private var mFlow as Flow;
+
+    function initialize(flow as Flow) {
+        TextPickerDelegate.initialize();
+        mFlow = flow;
+    }
+
+    function onTextEntered(text as String, changed as Boolean) as Boolean {
+        mFlow.signed(text);
+        return true;
+    }
+
+    function onCancel() as Boolean {
+        return true;
     }
 }
