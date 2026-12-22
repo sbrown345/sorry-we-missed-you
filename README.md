@@ -2,7 +2,7 @@
 
 A run-and-gun for the fēnix 9 Pro where every explosion relights the level. Sgt. Dash Flint waited in all day for a parcel. The card says "Sorry we missed you". The delivery network is run by M.U.M., a polite machine who has noticed that people slow her down, so Dash goes to collect it in person, in his dressing gown and bunny slippers. Her world is lit by cold blue LEDs. He wears blue-light-blocking glasses.
 
-The scenery was modelled in Blender. The sprites and story pictures were generated with Codex. The music and most of the sounds are synthesised by the scripts in `art/`.
+The scenery was modelled in Blender. The sprites and story pictures were generated with Codex. The music and most of the sounds are synthesised by the scripts in `art/`. The meow is [a real cat](https://opengameart.org/content/meow), recorded by IgnasD (CC0).
 
 ![The title screen, the foundry, the tower and M.U.M.](assets/title.png)
 

@@ -82,9 +82,15 @@ def fit_book(night, fire, normal, colours=255, normal_weight=0.34, fire_weight=0
     features = np.concatenate([night, fire * fire_weight, normal * normal_weight], axis=1).astype(np.float32)
     rng = np.random.default_rng(seed)
     sample = features[rng.choice(len(features), min(len(features), 160_000), replace=False)]
-    km = MiniBatchKMeans(colours, n_init=2, batch_size=8192, max_iter=60, random_state=seed).fit(sample)
-    index = np.concatenate([km.predict(features[i:i + 400_000]) for i in range(0, len(features), 400_000)])
-    centre = km.cluster_centers_
+    if len(np.unique(sample, axis=0)) <= colours // 2:
+        centre, index = np.unique(features, axis=0, return_inverse=True)
+        index = index.ravel()
+        # Light.mc reads all 255 entries.
+        centre = np.pad(centre, ((0, colours - len(centre)), (0, 0)))
+    else:
+        km = MiniBatchKMeans(colours, n_init=2, batch_size=8192, max_iter=60, random_state=seed).fit(sample)
+        index = np.concatenate([km.predict(features[i:i + 400_000]) for i in range(0, len(features), 400_000)])
+        centre = km.cluster_centers_
     book_night, book_fire = np.clip(centre[:, :3], 0, 1), np.clip(centre[:, 3:6] / fire_weight, 0, 1)
     n = centre[:, 6:9]
     n = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-6)
@@ -851,11 +857,30 @@ def scanner_type(mask, colour):
     return out
 
 
-def parcel(mask, live):
-    box = scanner_type(mask, BLUE if live else (38, 63, 98, 255))
-    tape = PAPER if live else (84, 115, 155, 255)
-    box[3:5, 1:11] = tape
-    box[3:9, 5:7] = tape
+PARCEL = """
+...oooooooooo
+..oLLLbbLLLdo
+.oLLLbbLLLddo
+oMMMbbMMMMddo
+oMMMbbMMMMddo
+oMMMMMMMMMddo
+oMMMMMMMMMddo
+oMMMMMwwwMddo
+oMMMMMwwwMdo.
+oMMMMMMMMMo..
+ooooooooooo..
+"""
+PARCEL_LIVE = {"o": INK, "L": (244, 200, 136, 255), "M": (214, 146, 78, 255), "d": (142, 88, 42, 255), "b": BLUE, "w": PAPER}
+PARCEL_LOST = {"o": INK, "L": (52, 74, 108, 255), "M": (30, 48, 80, 255), "d": (20, 34, 62, 255), "b": (52, 74, 108, 255), "w": (30, 48, 80, 255)}
+
+
+def parcel(colours):
+    rows = PARCEL.split()
+    box = np.zeros((len(rows), len(rows[0]), 4))
+    for y, row in enumerate(rows):
+        for x, c in enumerate(row):
+            if c != ".":
+                box[y, x] = colours[c]
     return box
 
 
@@ -867,7 +892,7 @@ def bake_letters():
     images = [dispatch_label(scale2x(scale2x(art[c])), ord(c)) for c in CHARACTERS]
     for colour in (LED, PAPER):
         images += [scanner_type(scale2x(art[c]), colour) for c in CHARACTERS]
-    images += [parcel(scale2x(art["round"]), live) for live in (False, True)]
+    images += [parcel(colours) for colours in (PARCEL_LOST, PARCEL_LIVE)]
     frames = [(i[..., :3] / 255, np.zeros(i.shape[:2] + (3,)) + [0, 0, 1], i[..., 3] > 0, 0, 0) for i in images]
     return bake_figures("letters", frames, 255, lambda c, n: c, lambda c: c * 0, tight=False)
 

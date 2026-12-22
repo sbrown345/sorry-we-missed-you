@@ -56,6 +56,10 @@ class Flow {
     private var mBy as Number = BY_PLAYER;
     private var mDemo as Number = 0;
     private var mWholeDemo as Boolean = false;
+
+    // Whether the last key went down where BACK quits. It comes up a few frames later, when the screen may have changed.
+    var leaving as Boolean = false;
+
     private var mPilot as Pilot = new Pilot();
     private var mTape as Tape?;
     private var mPaused as Boolean = false;
@@ -125,6 +129,7 @@ class Flow {
     }
 
     function press(key as WatchUi.Key) as Boolean {
+        leaving = screen == SCREEN_TITLE || screen == SCREEN_BOOT;
         if (screen == SCREEN_PLAY && !mPaused) {
             playKey(key);
             return true;
@@ -150,10 +155,6 @@ class Flow {
 
     function release(key as WatchUi.Key) as Void {
         if (key == WatchUi.KEY_ENTER) { mBits &= ~HELD_FIRE; }
-    }
-
-    function leaving() as Boolean {
-        return screen == SCREEN_TITLE && mMs > 0 || screen == SCREEN_BOOT;
     }
 
     function pause() as Void {
@@ -389,12 +390,21 @@ class Flow {
         dc.setColor(0x268CFF, Graphics.COLOR_TRANSPARENT);
         for (var x = 0; x < 260; x += 20) { dc.fillRectangle(103 + (x + mMs / 12) % 260, y + 17, 5, 5); }
         if (done > 1000) { done = 1000; }
-        var x = 108 + 222 * done / 1000;
+        var x = 108 + 216 * done / 1000;
+        dc.setColor(0xF4C888, Graphics.COLOR_TRANSPARENT);
+        dc.fillPolygon([[x, y - 4], [x + 9, y - 13], [x + 39, y - 13], [x + 30, y - 4]]);
+        dc.setColor(0x8E582A, Graphics.COLOR_TRANSPARENT);
+        dc.fillPolygon([[x + 30, y - 4], [x + 39, y - 13], [x + 39, y + 7], [x + 30, y + 16]]);
+        dc.setColor(0xD6924E, Graphics.COLOR_TRANSPARENT);
+        dc.fillRectangle(x, y - 4, 30, 20);
         dc.setColor(0x0064FF, Graphics.COLOR_TRANSPARENT);
-        dc.fillRectangle(x, y - 10, 28, 26);
-        dc.setColor(0xC4EEFF, Graphics.COLOR_TRANSPARENT);
-        dc.fillRectangle(x + 11, y - 10, 6, 26);
-        dc.fillRectangle(x, y - 10, 28, 3);
+        dc.fillPolygon([[x + 11, y - 4], [x + 20, y - 13], [x + 27, y - 13], [x + 18, y - 4]]);
+        dc.fillRectangle(x + 11, y - 4, 7, 6);
+        dc.setColor(0xF4FCFF, Graphics.COLOR_TRANSPARENT);
+        dc.fillRectangle(x + 17, y + 5, 10, 8);
+        dc.setColor(0x030C22, Graphics.COLOR_TRANSPARENT);
+        dc.fillRectangle(x + 19, y + 7, 6, 1);
+        dc.fillRectangle(x + 19, y + 10, 4, 1);
     }
 
     private function begin(level as Level) as Void {

@@ -10,14 +10,17 @@ Each sound seeds its own random generator from its name, so the bytes never chan
 """
 import sys
 import zlib
+from pathlib import Path
 
 import numpy as np
 from scipy import signal
+from scipy.io import wavfile
 
 from music import (AUDIO, RATE, TAU, bell, brass, crash, hertz, limiter, midi, partials, passband, pluck,
                    snare, write_wav)
 
 WATCH_RATE = 16000
+RECORDINGS = Path(__file__).resolve().parent / "recordings"
 FLAME_S = 0.35
 FLAME_JOIN_S = 0.02
 
@@ -212,17 +215,10 @@ def goose(rng):
 
 
 def cat(rng):
-    """A flat "mrah", over almost before it began."""
-    t = clock(0.38)
-    hz = curve(t, (0, 470), (0.07, 590), (0.16, 570), (0.38, 390))
-    purr = 1 + 0.5 * np.sin(TAU * 27 * t) * curve(t, (0, 1), (0.09, 0))
-    mouth = [
-        (curve(t, (0, 480), (0.08, 560), (0.16, 1020), (0.38, 690)), 190, 1),
-        (curve(t, (0, 1300), (0.08, 2150), (0.18, 1750), (0.38, 1150)), 260, 0.8),
-        (np.full(len(t), 3300.0), 420, 0.25),
-    ]
-    voice = throat(t, hz, mouth) * purr * curve(t, (0, 0.3), (0.08, 0.6), (0.14, 1), (0.25, 0.75), (0.38, 0.2))
-    return fades(np.tanh(1.2 * (voice + 0.12 * swept_noise(rng, t, hz * 4, 0.8))), t, 0.015, 0.09)
+    """A real one: art/recordings/meow.wav, CC0, by IgnasD (https://opengameart.org/content/meow)."""
+    rate, samples = wavfile.read(RECORDINGS / "meow.wav")
+    x = signal.resample_poly(samples / 32768, RATE, rate)
+    return fades(x, np.arange(len(x)) / RATE, 0.004, 0.05)
 
 
 # ---------------------------------------------------------------- menus
@@ -267,7 +263,7 @@ SOUNDS = {
     "rocket": rocket, "jump": jump, "pickup": pickup, "swap": swap, "hurt": hurt, "star": star, "squeak": squeak,
     "bark": bark, "goose": goose, "cat": cat, "bossdown": bossdown, "chirp": chirp, "select": select, "start": start,
 }
-LOUDNESS = {"chirp": 0.15, "select": 0.25, "spread_a": 0.31, "spread_b": 0.31, "bossdown": 0.36, "rocket": 0.31, "swap": 0.27, "start": 0.32}
+LOUDNESS = {"cat": 0.24, "chirp": 0.15, "select": 0.25, "spread_a": 0.31, "spread_b": 0.31, "bossdown": 0.36, "rocket": 0.31, "swap": 0.27, "start": 0.32}
 CEILING = 0.93
 LOOP_GAIN = 0.56
 

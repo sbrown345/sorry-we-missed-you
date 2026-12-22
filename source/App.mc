@@ -106,7 +106,7 @@ class MissedYouInput extends WatchUi.BehaviorDelegate {
 
     // Presses are dealt with as they happen. Returning false for BACK lets the watch leave the app.
     function onKey(event as WatchUi.KeyEvent) as Boolean {
-        return event.getKey() != WatchUi.KEY_ESC || !mFlow.leaving();
+        return event.getKey() != WatchUi.KEY_ESC || !mFlow.leaving;
     }
 
     function onMenu() as Boolean {
