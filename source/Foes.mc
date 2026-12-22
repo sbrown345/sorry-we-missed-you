@@ -64,6 +64,10 @@ class Foes {
         mWorld = null;
     }
 
+    private function boxed(kind as Number) as Boolean {
+        return kind <= SHIELD || kind >= TOILET && kind <= DECKCHAIR;
+    }
+
     // A soldier who kneels shoots low, to be jumped. One who stands shoots high, to be ducked.
     private function kneels(id as Number) as Boolean {
         return id % 3 == 0;
@@ -272,6 +276,7 @@ class Foes {
             world.hud.popup("HONK!", x, y - 70, world.clock);
             world.sound.play(SOUND_GOOSE);
         }
+        if (boxed(kind)) { world.fx.unpack(x, y - 46, hp > 0 ? 1 : kind == TROOPER ? 9 : 6); }
         if (hp > 0) { return; }
         world.reward(POINTS[kind], x, y - 60);
         var away = mX[i] >= world.hero.x ? 1 : -1;

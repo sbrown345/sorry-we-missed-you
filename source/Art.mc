@@ -123,6 +123,7 @@ class Art {
     // Indexed by the LIT_ constants: strong firelight throws the shadow the other way.
     var shadowByLight as Array<Number> = [SHADOW_UNDER, SHADOW_UNDER, SHADOW_CAST_RIGHT, SHADOW_UNDER, SHADOW_CAST_LEFT, SHADOW_UNDER];
     var gibs as Array<Graphics.BufferedBitmap> = [];
+    var stuffing as Array<Graphics.BufferedBitmap> = [];
     var glows as Array<Graphics.BufferedBitmap> = [];
     var tracer as Graphics.BufferedBitmap?;
     var pellet as Graphics.BufferedBitmap?;
@@ -139,7 +140,10 @@ class Art {
         else if (step == 4) { loadSmoke(); }
         else if (step == 5) { boom = night(Rez.JsonData.BoomBook, Rez.Drawables.Boom); }
         else if (step == 6) { loadGlows(); }
-        else if (step == 7) { loadGibs(); }
+        else if (step == 7) {
+            gibs = pieces(Rez.Drawables.Gibs, GIB_SIZE, 8);
+            stuffing = pieces(Rez.Drawables.Stuffing, STUFFING_SIZE, 16);
+        }
         else if (step == 8) { shadows = cutAlpha(Rez.Drawables.Shadow, Rez.JsonData.ShadowBook); }
     }
 
@@ -274,13 +278,15 @@ class Art {
         muzzle = opaque(Rez.Drawables.Muzzle);
     }
 
-    private function loadGibs() as Void {
-        var strip = Application.loadResource(Rez.Drawables.Gibs) as WatchUi.BitmapResource;
-        for (var i = 0; i < 8; i++) {
-            var gib = Art.clearBuffer(GIB_SIZE, GIB_SIZE);
-            gib.getDc().drawBitmap(-i * GIB_SIZE, 0, strip);
-            gibs.add(gib);
+    private function pieces(id as ResourceId, size as Number, count as Number) as Array<Graphics.BufferedBitmap> {
+        var strip = Application.loadResource(id) as WatchUi.BitmapResource;
+        var out = [] as Array<Graphics.BufferedBitmap>;
+        for (var i = 0; i < count; i++) {
+            var piece = Art.clearBuffer(size, size);
+            piece.getDc().drawBitmap(-i * size, 0, strip);
+            out.add(piece);
         }
+        return out;
     }
 
     private function opaque(id as ResourceId) as Graphics.BufferedBitmap {

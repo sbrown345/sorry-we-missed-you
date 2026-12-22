@@ -5,6 +5,7 @@ const CELL_W = 168;
 const CELL_H = 152;
 const NO_FLOOR = 9999;
 const GIB_SIZE = 26;
+const STUFFING_SIZE = 16;
 const LIGHT_DIRS = 9;
 const CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?&.,'-:/+%*";
 

@@ -12,3 +12,4 @@ Match the sheets already here, and give hero_run.png, hero_act.png, soldier_act.
 - Original designs. No existing game's characters, no real brands, logos, flags or insignia, no gore, no readable text.
 - Look at each result. Regenerate a sheet with a wrong count, touching items, wrong facing or a non-magenta background. Two or three tries, then keep the best.
 - Report per file: pixel size, item count, anything off.
+- M.U.M.'s soldiers copy soldier_model.png. Two straight strips of orange tape, corner to corner, make one big X on the front of the body, and the belt crosses exactly over the middle. Each strip carries on in the same line below the belt.

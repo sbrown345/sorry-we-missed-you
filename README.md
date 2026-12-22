@@ -1,6 +1,6 @@
 # Sorry We Missed You: He Was In All Day
 
-A run-and-gun for the fēnix 9 Pro where every explosion relights the level. Sgt. Dash Flint waited in all day for a parcel. The card says "Sorry we missed you". The delivery network is run by M.U.M., a polite machine who has noticed that people slow her down, so Dash goes to collect it in person, in his dressing gown and bunny slippers. Her world is lit by cold blue LEDs. He wears blue-light-blocking glasses.
+A run-and-gun for the fēnix 9 Pro where every explosion relights the level. Sgt. Dash Flint waited in all day for a parcel. The card says "Sorry we missed you". The delivery network is run by M.U.M., a polite machine who has noticed that people slow her down, so Dash goes to collect it in person, in his dressing gown and bunny slippers. Her soldiers are parcels: she tapes them together out of cardboard boxes, and they spill packing peanuts when he hits them. Her world is lit by cold blue LEDs. He wears blue-light-blocking glasses.
 
 The scenery was modelled in Blender. The sprites and story pictures were generated with Codex. The music and most of the sounds are synthesised by the scripts in `art/`. The meow is [a real cat](https://opengameart.org/content/meow), recorded by IgnasD (CC0).
 
@@ -51,7 +51,7 @@ Leave the title alone and the game plays itself. On the title, DOWN starts a dem
 
 The game records each level you play. **Replays** in the menu plays the last run of each level back, START fast-forwards at four times the speed, and BACK stops.
 
-A tape holds the inputs, not the pictures. A frame is one byte, its length in milliseconds, plus one or two more when the buttons or the finger changed. The rules in `World.update` read only those bytes and one seeded random generator, so playing them back plays the level again. Smoke, sparks and scrap draw from a second generator, because how many appear depends on the frame rate. A two-minute level takes about 5 KB. Tapes are kept in `Application.Storage`, up to 24 KB a level.
+A tape holds the inputs, not the pictures. A frame is one byte, its length in milliseconds, plus one or two more when the buttons or the finger changed. The rules in `World.update` read only those bytes and one seeded random generator, so playing them back plays the level again. Smoke, sparks, scrap and peanuts draw from a second generator, because how many appear depends on the frame rate. A two-minute level takes about 5 KB. Tapes are kept in `Application.Storage`, up to 24 KB a level.
 
 To check it, a test build recorded the autopilot through all five levels in `mj` and played each tape back. The clock, score, position, health, lives and ammunition at the end were the same for every level.
 
@@ -76,18 +76,18 @@ Each mission opens close on Dash and pulls back. The camera jumps in when a boss
 
 | Scene | Script | fps | p50 | p95 |
 | --- | --- | --- | --- | --- |
-| Loading dock | mission 1, 14s | 24.3 | 38.4 ms | 78.2 ms |
-| Foundry | mission 1, 24s | 22.9 | 41.7 ms | 67.5 ms |
-| Train, rear wagons | mission 2, 16s | 22.0 | 41.7 ms | 82.2 ms |
-| Train, further on | mission 2, 24s | 38.7 | 25.3 ms | 28.3 ms |
-| Temple, server hall | mission 3, 16s | 30.3 | 29.8 ms | 53.6 ms |
-| Temple, the gorge | mission 3, 52s | 21.7 | 44.1 ms | 62.4 ms |
-| Tower, the street | mission 4, 30s | 42.0 | 23.5 ms | 25.3 ms |
-| Cloud, drone ride | mission 5, 16s | 26.5 | 36.8 ms | 60.6 ms |
-| M.U.M. | mission 5, 75s | 25.0 | 37.1 ms | 60.2 ms |
+| Loading dock | mission 1, 14s | 27.9 | 33.9 ms | 70.5 ms |
+| Foundry | mission 1, 24s | 21.6 | 43.1 ms | 79.0 ms |
+| Train, rear wagons | mission 2, 16s | 30.8 | 30.8 ms | 50.7 ms |
+| Train, further on | mission 2, 24s | 42.9 | 23.0 ms | 24.6 ms |
+| Temple, server hall | mission 3, 16s | 42.8 | 23.3 ms | 24.1 ms |
+| Temple, the gorge | mission 3, 52s | 43.4 | 22.6 ms | 23.9 ms |
+| Tower, the street | mission 4, 30s | 33.5 | 26.4 ms | 39.8 ms |
+| Cloud, drone ride | mission 5, 16s | 28.7 | 31.9 ms | 55.7 ms |
+| M.U.M. | mission 5, 75s | 27.0 | 35.6 ms | 49.1 ms |
 
 - The scenery is drawn before the game logic runs, followed by 13 tiny circles. The circles fill the GPU's command list, so the GPU starts on the scenery while the code is still busy (`Stage.submit`). In `mj` this costs 2 ms and saves 8. **It is untested on the watch.**
-- Smoke, sparks and scrap are never moved. Each remembers where, when and how fast it started, and drawing works out where it is now. When frames get long, fewer are made.
+- Smoke, sparks, scrap and packing peanuts are never moved. Each remembers where, when and how fast it started, and drawing works out where it is now. When frames get long, fewer are made.
 - A bullet knows its target and arrival time when it is fired, so bullets in flight are never tested against enemies.
 - The level is relit every other frame.
 - A level and its enemies are loaded when it starts and released before the next full-screen picture. The art locked in the 8 MB graphics pool stays at 82% or less, because a watch restarted when 85% was locked.

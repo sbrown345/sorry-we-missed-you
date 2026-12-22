@@ -58,6 +58,7 @@
         <bitmap id="Ending2" filename="Ending2.png" automaticPalette="true" dithering="none"/>
         <bitmap id="Gameover" filename="Gameover.png" automaticPalette="true" dithering="none"/>
         <bitmap id="Gibs" filename="Gibs.png" automaticPalette="false" packingFormat="png"/>
+        <bitmap id="Stuffing" filename="Stuffing.png" automaticPalette="false" packingFormat="png"/>
         <bitmap id="Shadow" filename="Shadow.png" automaticPalette="false" packingFormat="png"/>
         <bitmap id="Limbs" filename="Limbs.png" automaticPalette="false" packingFormat="png"/>
         <bitmap id="Faces" filename="Faces.png" automaticPalette="false" packingFormat="png"/>

@@ -5,6 +5,8 @@ const MAX_BOOMS = 9;
 const MAX_SMOKE = 12;
 const MAX_SPARKS = 14;
 const MAX_GIBS = 9;
+const MAX_STUFFING = 14;
+const STUFFING_TURN_MS = 90;
 const BOOM_FRAMES = 10;
 const BOOM_FRAME_MS = 52;
 const SMOKE_FRAMES = 6;
@@ -12,7 +14,7 @@ const SMOKE_FRAME_MS = 125;
 const SPARK_MS = 420;
 const GLOW_HALF = [120, 100, 80, 56, 36];
 
-// Explosions, smoke, sparks and scrap. Nothing here is stepped: each piece keeps where, how fast and
+// Explosions, smoke, sparks, scrap and packing peanuts. Nothing here is stepped: each piece keeps where, how fast and
 // when it was launched, packed into three Numbers, and draw works out where it is now. A frame then
 // reads each piece three times and writes nothing.
 //   place: x << 12 | y, in level pixels. speed: (vx + 1024) << 11 | (vy + 1024), in pixels a second.
@@ -27,6 +29,7 @@ class Fx {
     private var mSmokeRoom as Number = MAX_SMOKE;
     private var mSparkRoom as Number = MAX_SPARKS;
     private var mGibRoom as Number = MAX_GIBS;
+    private var mStuffingRoom as Number = MAX_STUFFING;
 
     private var mBooms as Number = 0;
     private var mBoomPlace as Array<Number> = new Array<Number>[MAX_BOOMS];
@@ -46,6 +49,10 @@ class Fx {
     private var mGibPlace as Array<Number> = new Array<Number>[MAX_GIBS];
     private var mGibSpeed as Array<Number> = new Array<Number>[MAX_GIBS];
     private var mGibBorn as Array<Number> = new Array<Number>[MAX_GIBS];
+    private var mStuffing as Number = 0;
+    private var mStuffingPlace as Array<Number> = new Array<Number>[MAX_STUFFING];
+    private var mStuffingSpeed as Array<Number> = new Array<Number>[MAX_STUFFING];
+    private var mStuffingBorn as Array<Number> = new Array<Number>[MAX_STUFFING];
     private var mTurns as Array<Turn> = Art.turns(GIB_SIZE, GIB_SIZE);
 
     private const GLARE_BY_FRAME = [190, 256, 256, 235, 205, 160, 110, 60, 0, 0, 0];
@@ -56,7 +63,7 @@ class Fx {
     }
 
     function census() as String {
-        return "booms=" + mBooms + " smoke=" + mSmokes + " sparks=" + mSparks + " gibs=" + mGibs;
+        return "booms=" + mBooms + " smoke=" + mSmokes + " sparks=" + mSparks + " gibs=" + mGibs + " stuffing=" + mStuffing;
     }
 
     function clear() as Void {
@@ -64,6 +71,7 @@ class Fx {
         mSmokes = 0;
         mSparks = 0;
         mGibs = 0;
+        mStuffing = 0;
     }
 
     // When frames get long the effects thin out, so that the figures don't have to.
@@ -74,6 +82,7 @@ class Fx {
         mSmokeRoom = MAX_SMOKE * share >> 2;
         mSparkRoom = MAX_SPARKS * share >> 2;
         mGibRoom = MAX_GIBS * share >> 2;
+        mStuffingRoom = MAX_STUFFING * share >> 2;
     }
 
     function random() as Number {
@@ -121,6 +130,17 @@ class Fx {
         }
     }
 
+    // What the soldiers are packed with.
+    function unpack(x as Number, y as Number, count as Number) as Void {
+        if (x < 0 || y < 0) { return; }
+        for (; count > 0 && mStuffing < mStuffingRoom; count--) {
+            mStuffingPlace[mStuffing] = x << 12 | y;
+            mStuffingSpeed[mStuffing] = ((random() - 128) * 3 / 2 + 1024) << 11 | (884 - random() * 3 / 2);
+            mStuffingBorn[mStuffing] = mNow;
+            mStuffing++;
+        }
+    }
+
     // Only the newest explosions light the level: older ones are dimmer and usually overlap them.
     function light(stage as Stage) as Void {
         var first = mBooms - 3;
@@ -136,6 +156,7 @@ class Fx {
 
     function draw(dc as Graphics.Dc, camX as Number, camY as Number) as Void {
         if (mGibs > 0) { drawGibs(dc, camX, camY); }
+        if (mStuffing > 0) { drawStuffing(dc, camX, camY); }
         if (mSmokes > 0) { drawSmoke(dc, camX, camY); }
         if (mBooms > 0) { drawBooms(dc, camX, camY); }
         if (mSparks > 0) { drawSparks(dc, camX, camY); }
@@ -163,6 +184,33 @@ class Fx {
             }
             dc.drawBitmap2((place >> 12) + (vx * age >> 10) - camX - GIB_SIZE / 2, y - camY - GIB_SIZE / 2, pieces[i & 7],
                 turns[(vx < 0 ? -age : age) / 22 & (TURNS - 1)]);
+        }
+    }
+
+    // Baked in four turns each, because a small plain copy is cheaper than drawBitmap2 turning one.
+    private function drawStuffing(dc as Graphics.Dc, camX as Number, camY as Number) as Void {
+        var now = mNow;
+        var places = mStuffingPlace;
+        var speeds = mStuffingSpeed;
+        var born = mStuffingBorn;
+        var pieces = mArt.stuffing;
+        for (var i = mStuffing - 1; i >= 0; i--) {
+            var age = now - born[i];
+            var place = places[i];
+            var speed = speeds[i];
+            var y = (place & 0xFFF) + (((speed & 2047) - 1024 + age / 2) * age >> 10);
+            if (y > camY + SCREEN_W + 20) {
+                mStuffing--;
+                places[i] = places[mStuffing];
+                speeds[i] = speeds[mStuffing];
+                born[i] = born[mStuffing];
+                continue;
+            }
+            // Three in four are peanuts, in two shapes. The others are torn cardboard and tape.
+            var pick = speed & 7;
+            pick = pick > 5 ? pick - 4 : pick & 1;
+            dc.drawBitmap((place >> 12) + (((speed >> 11) - 1024) * age >> 10) - camX - STUFFING_SIZE / 2, y - camY - STUFFING_SIZE / 2,
+                pieces[pick << 2 | ((age / STUFFING_TURN_MS + i) & 3)]);
         }
     }
 
