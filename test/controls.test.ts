@@ -201,3 +201,20 @@ test("the lesson comes once, and BACK skips it", () => {
   s.run("press back; until view.flow.screen == 5 20s; relaunch; wait 4s; press enter; wait 500ms; press enter; wait 500ms; press back; until view.flow.screen == 5 20s");
   expect(resolvePath(s.sim, "view.flow.screen")).toBe(PLAYING);
 });
+
+test("CONTROLS in the pause menu shows the controls, and any button goes back to the menu", () => {
+  const g = play();
+  const press = (name: string) => {
+    const lift = g.key(name);
+    g.wait(60);
+    lift();
+    g.wait(200);
+  };
+  for (const name of ["back", "down", "down", "enter"]) press(name);
+  expect(g.get("mReminding")).toBe(true);
+  press("back");
+  expect(g.get("mReminding")).toBe(false);
+  expect(g.get("paused")).toBe(true);
+  press("back");
+  expect(g.get("paused")).toBe(false);
+});

@@ -72,6 +72,7 @@ class Flow {
     private var mFast as Boolean = false;
     private var mCarry as Array<Number> = [];
     private var mReminders as Array<Words> = [];
+    private var mReminding as Boolean = false;
 
     private var mRows as Array<Array<Words>> = [];
     private var mRating as Number = 0;
@@ -147,7 +148,8 @@ class Flow {
             if (key == WatchUi.KEY_ESC) { leaveHelp(); } else { ask(key); }
             return true;
         }
-        if (key == WatchUi.KEY_ENTER) { select(); }
+        if (mReminding) { mReminding = false; }
+        else if (key == WatchUi.KEY_ENTER) { select(); }
         else if (key == WatchUi.KEY_UP) { step(-1); }
         else if (key == WatchUi.KEY_DOWN) { step(1); }
         else if (key == WatchUi.KEY_ESC) { back(); }
@@ -182,7 +184,7 @@ class Flow {
         paused = true;
         mBits = 0;
         mHead = [big("PAUSED")];
-        choices([["RESUME", :resume], ["START AGAIN", :again], ["GIVE UP", :quit]]);
+        choices([["RESUME", :resume], ["START AGAIN", :again], ["CONTROLS", :controls], ["GIVE UP", :quit]]);
     }
 
     private function step(by as Number) as Void {
@@ -228,6 +230,7 @@ class Flow {
         else if (id == :music) { switchMusic(); }
         else if (id == :menu || id == :quit) { showMenu(); }
         else if (id == :resume) { unpause(); }
+        else if (id == :controls) { mReminding = true; }
         else if (id == :again) { startLevel(mPlaying, BY_PLAYER); }
         else if (id == :exit) { System.exit(); }
         else if (id instanceof Number) {
@@ -472,9 +475,12 @@ class Flow {
         if (paused) {
             dc.setColor(0x030C22, 0x030C22);
             dc.clear();
-            mHead[0].centre(dc, 68);
+            if (mReminding) {
+                remind(dc);
+                return;
+            }
+            mHead[0].centre(dc, 90);
             list(dc, 190);
-            remind(dc);
             return;
         }
         var tape = mTape;
@@ -500,11 +506,11 @@ class Flow {
         if (now.state != PLAYING && now.stateMs > 4200) { finish(now); }
     }
 
-    // What each button and each part of the screen does, round the edge of the pause menu.
+    // What each button and each part of the screen does, where it is on the watch.
     private function remind(dc as Graphics.Dc) as Void {
         if (mReminders.size() == 0) {
-            var words = ["JUMP", "DUCK", "RUN", "FIRE", "GRENADE", "SWAP", "RESUME"];
-            for (var i = 0; i < words.size(); i++) { mReminders.add(i < 3 ? blue(words[i]) : white(words[i])); }
+            var words = ["JUMP", "DUCK", "RUN", "FIRE", "GRENADE", "SWAP", "PAUSE", "BUTTONS", "TOUCH"];
+            for (var i = 0; i < words.size(); i++) { mReminders.add(i < 3 || i == 8 ? blue(words[i]) : white(words[i])); }
         }
         var edges = [EDGE_UP, EDGE_DOWN, EDGE_START, EDGE_BACK];
         for (var i = 0; i < edges.size(); i++) { Marks.button(dc, edges[i], 0xF4FCFF, 10); }
@@ -513,8 +519,10 @@ class Flow {
         mReminders[2].draw(dc, SCREEN_W - 30 - mReminders[2].width, 222);
         mReminders[3].draw(dc, 34, 222);
         mReminders[4].draw(dc, 58, 338);
-        mReminders[5].draw(dc, SCREEN_W - 48 - mReminders[5].width, 108);
+        mReminders[5].draw(dc, SCREEN_W - 62 - mReminders[5].width, 112);
         mReminders[6].draw(dc, SCREEN_W - 58 - mReminders[6].width, 338);
+        mReminders[7].centre(dc, 204);
+        mReminders[8].centre(dc, 240);
     }
 
     private const REVIEWS = ["", "DRIVER WAS RUDE. 1 STAR.", "PARCEL DENTED. SO AM I.", "ARRIVED. SOME FIRE.", "PROMPT. LOUD. THOROUGH.", "ARRIVED EARLY. ON FIRE."];
