@@ -222,11 +222,12 @@ class Art {
 
     private function loadLetters() as Void {
         var all = night(Rez.JsonData.LettersBook, Rez.Drawables.Letters);
+        var bigs = BIG_CHARACTERS.length();
         var count = CHARACTERS.length();
-        big = new Alphabet(all, 0, 18, 4);
-        blue = new Alphabet(all, count, 9, 2);
-        white = new Alphabet(all, count * 2, 9, 2);
-        rounds.buffers = all.buffers.slice(count * 3, -2 * ICONS);
+        big = new Alphabet(all, BIG_CHARACTERS, 0, 18, 4);
+        blue = new Alphabet(all, CHARACTERS, bigs, 9, 2);
+        white = new Alphabet(all, CHARACTERS, bigs + count, 9, 2);
+        rounds.buffers = all.buffers.slice(bigs + count * 2, -2 * ICONS);
         icons = all.buffers.slice(-2 * ICONS, null);
     }
 

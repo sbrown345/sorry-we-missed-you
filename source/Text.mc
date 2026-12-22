@@ -10,14 +10,14 @@ class Alphabet {
     var height as Number;
     private var mByCode as Array<Number> = new Array<Number>[96];
 
-    function initialize(from as Sprites, at as Number, gap as Number, tuck as Number) {
+    function initialize(from as Sprites, characters as String, at as Number, gap as Number, tuck as Number) {
         sprites = from;
         first = at;
         space = gap;
         overlap = tuck;
         height = from.height[at];
         for (var i = 0; i < 96; i++) { mByCode[i] = -1; }
-        var all = CHARACTERS.toCharArray();
+        var all = characters.toCharArray();
         for (var i = 0; i < all.size(); i++) { mByCode[all[i].toNumber() - 32] = i; }
     }
 
