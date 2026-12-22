@@ -662,10 +662,11 @@ def save_strip(name, images, anchors=None):
 
 
 def bake_props():
+    """Barrel, crate, grenade and rocket, then the rocket again pointing right."""
     parts = poses("props", 1, 6)
     frames = []
-    for p, height in zip(parts, (50, 50, 46, 32, 15, 14)):
-        colour, normal, solid = scaled(p["rgb"], p["solid"], height / p["solid"].shape[0])
+    for p, height, flip in zip(parts + parts[-1:], (50, 50, 46, 32, 15, 14, 14), [False] * 6 + [True]):
+        colour, normal, solid = scaled(p["rgb"], p["solid"], height / p["solid"].shape[0], flip)
         small = height < 20
         frames.append((colour, normal, solid, -solid.shape[1] / 2, -solid.shape[0] / (2 if small else 1)))
     return bake_figures("props", frames)

@@ -61,6 +61,7 @@ class Flow {
     var leaving as Boolean = false;
 
     private var mPilot as Pilot = new Pilot();
+    private var mCoach as Coach?;
     private var mTape as Tape?;
     private var mPaused as Boolean = false;
     private var mBits as Number = 0;
@@ -100,6 +101,7 @@ class Flow {
         mHead = [];
         mText = null;
         mHint = null;
+        mCoach = null;
         mChoices = [];
         mChoicesLit = [];
         mChoiceIds = [];
@@ -134,6 +136,10 @@ class Flow {
             playKey(key);
             return true;
         }
+        if (screen == SCREEN_HELP) {
+            if (key == WatchUi.KEY_ESC && (mCoach as Coach).leaving()) { showMenu(); } else { ask(key); }
+            return true;
+        }
         if (key == WatchUi.KEY_ENTER) { select(); }
         else if (key == WatchUi.KEY_UP) { step(-1); }
         else if (key == WatchUi.KEY_DOWN) { step(1); }
@@ -147,7 +153,13 @@ class Flow {
         } else if (mBy == BY_TAPE) {
             if (key == WatchUi.KEY_ENTER) { mFast = !mFast; }
             else if (key == WatchUi.KEY_ESC) { showReplays(); }
-        } else if (key == WatchUi.KEY_ENTER) { mBits |= TAP_FIRE | HELD_FIRE; }
+        } else {
+            ask(key);
+        }
+    }
+
+    private function ask(key as WatchUi.Key) as Void {
+        if (key == WatchUi.KEY_ENTER) { mBits |= TAP_FIRE | HELD_FIRE; }
         else if (key == WatchUi.KEY_UP) { mBits |= TAP_JUMP; }
         else if (key == WatchUi.KEY_DOWN) { mBits |= TAP_SWAP; }
         else if (key == WatchUi.KEY_ESC) { mBits |= TAP_BOMB; }
@@ -158,6 +170,7 @@ class Flow {
     }
 
     function pause() as Void {
+        if (screen == SCREEN_HELP) { (mCoach as Coach).pause(); }
         if (screen != SCREEN_PLAY || mPaused || mBy == BY_PILOT) { return; }
         mPaused = true;
         mBits = 0;
@@ -186,14 +199,14 @@ class Flow {
         else if (screen == SCREEN_STORY) { mAfterStory.invoke(); }
         else if (screen == SCREEN_MENU && mHead.size() > 0) { showMenu(); }
         else if (screen == SCREEN_MENU) { showTitle(); }
-        else if (screen == SCREEN_SCORES || screen == SCREEN_HELP) { showMenu(); }
+        else if (screen == SCREEN_SCORES) { showMenu(); }
         else if (screen == SCREEN_ENTRY && mLetter > 0) { mLetter--; }
     }
 
     private function select() as Void {
         if (screen == SCREEN_TITLE) { showMenu(); }
         else if (screen == SCREEN_STORY) { turnPage(); }
-        else if (screen == SCREEN_SCORES || screen == SCREEN_HELP) { showMenu(); }
+        else if (screen == SCREEN_SCORES) { showMenu(); }
         else if (screen == SCREEN_TALLY && mMs > 600) { afterTally(); }
         else if (screen == SCREEN_ENTRY) { nextLetter(); }
         else if (mChoiceIds.size() > 0) { choose(mChoiceIds[mChoice]); }
@@ -267,9 +280,10 @@ class Flow {
     }
 
     private function showHelp() as Void {
-        enter(SCREEN_HELP, Rez.Drawables.Title, true);
-        mHead = [blue("HOLD A SIDE TO RUN"), white("UP: JUMP, TWICE"), white("START: FIRE"), white("BACK: GRENADE"), white("DOWN: SWAP WEAPON"), white("HOLD UP: PAUSE"), blue("FREE THE INTERNS"),
-            white("SPARE THE CAT")];
+        enter(SCREEN_HELP, null, false);
+        mBits = 0;
+        mCoach = new Coach(mArt, sound);
+        sound.music(-1);
     }
 
     private function showStory(pages as Array<Array>, then as Method() as Void) as Void {
@@ -608,6 +622,9 @@ class Flow {
             tally(dc);
         } else if (screen == SCREEN_ENTRY) {
             entry(dc);
+        } else if (screen == SCREEN_HELP) {
+            (mCoach as Coach).frame(dc, ms, mBits | mTouch);
+            mBits &= HELD_FIRE;
         } else {
             page(dc);
         }
@@ -663,8 +680,6 @@ class Flow {
         } else if (screen == SCREEN_STORY) {
             var text = mText as Paragraph;
             text.draw(dc, 352, mMs / TYPE_MS);
-        } else if (screen == SCREEN_HELP) {
-            for (var i = 0; i < mHead.size(); i++) { mHead[i].centre(dc, 84 + i * 37); }
         } else {
             mHead[0].centre(dc, 84);
             for (var i = 0; i < mRows.size() && mMs > i * 90; i++) {

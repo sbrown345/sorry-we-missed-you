@@ -15,6 +15,10 @@ const PARCEL = 8;
 const TEAR = 9;
 const FOAM = 10;
 
+const PROP_GRENADE = 4;
+const PROP_ROCKET = 5;
+const PROP_ROCKET_RIGHT = 6;
+
 class Shots {
     var count as Number = 0;
     private var mWorld as World?;
@@ -251,7 +255,7 @@ class Shots {
             return;
         }
         var props = art.props;
-        var frame = kind == GRENADE ? 4 : 5;
+        var frame = kind == GRENADE ? PROP_GRENADE : mVx[i] > 0 ? PROP_ROCKET_RIGHT : PROP_ROCKET;
         dc.drawBitmap(x + props.x[frame], y + props.y[frame], props.buffers[frame * props.ways + props.way[LIT_RIGHT]]);
     }
 }

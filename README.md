@@ -4,7 +4,7 @@ A run-and-gun for the fēnix 9 Pro where every explosion relights the level. Sgt
 
 The scenery was modelled in Blender. The sprites and story pictures were generated with Codex. The music and most of the sounds are synthesised by the scripts in `art/`. The meow is [a real cat](https://opengameart.org/content/meow), recorded by IgnasD (CC0).
 
-![The title screen, the foundry, the tower and M.U.M.](assets/title.png)
+![The title screen, the pier, the tower and M.U.M.](assets/title.png)
 
 [Watch the clip](assets/clip.mp4) (MP4 with sound).
 
@@ -18,6 +18,8 @@ The scenery was modelled in Blender. The sprites and story pictures were generat
 | BACK | Grenade |
 | DOWN | Swap weapon |
 | Hold UP | Pause: resume, start again or give up |
+
+**How to play** in the menu lets you try the buttons: each one lights up its line, and Dash does the move. Press BACK twice to leave.
 
 To play it in a browser, export it as a web page:
 
