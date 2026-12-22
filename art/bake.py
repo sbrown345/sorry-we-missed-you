@@ -22,7 +22,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from scipy import ndimage
 from sklearn.cluster import MiniBatchKMeans
 
@@ -884,6 +884,15 @@ def bake_panels():
         art.quantize(255, Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG).convert("RGB").save(DRAWABLES / f"{name.capitalize()}.png")
 
 
+def bake_icon():
+    face = Image.open(SHEETS / "title.png").convert("RGBA").crop((324, 412, 484, 572))
+    mask = Image.new("L", (480, 480))
+    ImageDraw.Draw(mask).ellipse((0, 0, 479, 479), fill=255)
+    icon = face.resize((60, 60), Image.LANCZOS)
+    icon.putalpha(mask.resize((60, 60), Image.LANCZOS))
+    icon.save(DRAWABLES / "LauncherIcon.png")
+
+
 def save_preview(name, image):
     image.save(PREVIEW / f"{name}.png")
 
@@ -892,7 +901,7 @@ SETS = {"glow": bake_glow, "hero": bake_hero, "soldier": bake_soldier, "trooper"
         "dog": bake_dog, "quad": bake_quad, "gunquad": bake_gunquad, "courier": bake_courier, "ride": bake_ride, "items": bake_items,
         "gags": bake_gags, "props": bake_props, "tank": bake_tank, "hexa": bake_hexa, "python": bake_python, "spider": bake_spider,
         "mum": bake_mum, "smoke": bake_smoke, "boom": bake_boom, "gibs": bake_gibs, "shadow": bake_shadow, "letters": bake_letters,
-        "panels": bake_panels}
+        "panels": bake_panels, "icon": bake_icon}
 FIGURES = ["hero", "soldier", "trooper", "shield", "dog", "quad", "gunquad", "courier", "ride", "items", "gags", "props", "tank",
            "hexa", "python", "spider", "mum", "smoke", "boom", "letters"]
 OPAQUE = ["Glow0", "Glow1", "Glow2", "Glow3", "Glow4", "Tracer", "TracerUp", "Orb", "Muzzle"]
