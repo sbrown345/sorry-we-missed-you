@@ -13,6 +13,12 @@
     "back": "Pause",
     "touch": "Hold the top for a higher jump, and tap it again in the air"
   },
+  "icons": {
+    "up": "art/web/gun.png",
+    "down": "art/web/grenade.png",
+    "start": "art/web/swap.png",
+    "back": "art/web/pause.png"
+  },
   "background": "#030c22",
   "accent": "#268cff",
   "keys": {

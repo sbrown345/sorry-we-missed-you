@@ -11,6 +11,11 @@ const CRATE_LAP = 320;
 const ROW_TOP = 243;
 const ROW_PITCH = 26;
 const ROW_LIT_MS = 1100;
+const GUN_X = 162;
+const GUN_Y = 34;
+const GUN_NAME_TOP = 306;
+const GUN_DROP_MS = 200;
+const GUN_GLINT_MS = 90;
 const ORB_HEIGHT = 62;
 const ORB_WAIT_MS = 900;
 
@@ -62,6 +67,7 @@ class Coach {
     private var mIdleMs as Number = 0;
 
     private var mWeapon as Number = RIFLE;
+    private var mSwapMs as Number = 0;
     private var mBurst as Number = 0;
     private var mGapMs as Number = 0;
     private var mAimMs as Number = 0;
@@ -111,7 +117,12 @@ class Coach {
         dc.setColor(0x030C22, 0x030C22);
         dc.clear();
         dc.drawBitmap2(0, 0, stage, {:transform => mLook, :filterMode => Graphics.FILTER_MODE_POINT});
-        if (mLesson.over()) { list(dc); } else { mLesson.draw(dc); }
+        if (mLesson.over()) {
+            list(dc);
+        } else {
+            mLesson.draw(dc);
+            if (mLesson.praises(LESSON_SWAP)) { mNames[mWeapon].centre(dc, GUN_NAME_TOP); }
+        }
         if (zone != NO_ZONE) {
             var z = Thumb.ZONES[zone];
             dc.setFill(0x50268CFF);
@@ -169,6 +180,7 @@ class Coach {
         if (mThrowMs > 0) { mThrowMs -= ms; }
         if (mBoomMs > 0) { mBoomMs -= ms; }
         if (mBrokenMs > 0) { mBrokenMs -= ms; }
+        mSwapMs += ms;
         mIdleMs += ms;
         mWay = (bits & HELD_LEFT) != 0 ? -1 : (bits & HELD_RIGHT) != 0 ? 1 : 0;
         mLow = (bits & HELD_DOWN) != 0 && mJumps == 0;
@@ -198,6 +210,7 @@ class Coach {
         if ((bits & TAP_SWAP) != 0) {
             mWeapon = (mWeapon + 1) % WEAPONS;
             mBurst = 0;
+            mSwapMs = 0;
             mSound.play(SOUND_SWAP);
             show(ROW_SWAP);
         }
@@ -336,6 +349,7 @@ class Coach {
         var cast = mJumps == 0 ? art.shadowByLight[lit] : SHADOW_JUMP;
         dc.drawBitmap(DASH_X + shadows.x[cast], floor + shadows.y[cast], shadows.buffers[cast]);
 
+        if (mWeapon != RIFLE) { drawGun(dc); }
         var hero = art.hero;
         var frame = pose() + (mFacing < 0 ? HERO_FRAMES : 0);
         var buffer = hero.buffers[frame];
@@ -345,6 +359,14 @@ class Coach {
         if (mOrbX > 0) { dc.drawBitmap(mOrbX / 1000 - 10, floor - ORB_HEIGHT - 10, mArt.orb as Graphics.BufferedBitmap); }
         drawFlash(dc, floor - mRise / 1000 - gunHeight());
         if (mBoomMs > 0) { drawBoom(dc, floor - mBoomY); }
+    }
+
+    // The gun START has just picked drops in beside him, and stays until the next one. The rifle is in his hands.
+    private function drawGun(dc as Graphics.Dc) as Void {
+        var y = mSwapMs < GUN_DROP_MS ? GUN_Y - (GUN_DROP_MS - mSwapMs) / 4 : GUN_Y;
+        var items = mArt.items;
+        var lit = mSwapMs >= GUN_DROP_MS && mSwapMs < GUN_DROP_MS + GUN_GLINT_MS ? LIT_WHITE : LIT_NONE;
+        dc.drawBitmap(GUN_X + items.x[mWeapon], y + items.y[mWeapon], items.buffers[mWeapon * items.ways + items.way[lit]]);
     }
 
     private function drawProp(dc as Graphics.Dc, props as Sprites, which as Number, x as Number, y as Number, lit as Number) as Void {

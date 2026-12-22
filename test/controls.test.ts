@@ -196,6 +196,22 @@ test("the lesson waits for each move, a round that isn't ducked doesn't count, a
   expect(sim.crash).toBeNull();
 });
 
+test("each START in HOW TO PLAY shows another gun beside Dash, and the fifth brings back the rifle he holds", () => {
+  const s = firstGame(), beside = () => {
+    const { px, w } = s.sim.screenshot(), rows = [];
+    for (let y = 40; y < 110; y++) rows.push(Bun.hash(new Uint32Array(px.slice(y * w + 260, y * w + 390)).buffer));
+    return rows.join();
+  };
+  s.run("wait 1s");
+  const seen = [beside()];
+  for (let i = 0; i < 5; i++) {
+    s.run("press enter; wait 500ms");
+    seen.push(beside());
+  }
+  expect(new Set(seen).size).toBe(5);
+  expect(seen[5]).toBe(seen[0]!);
+});
+
 test("the lesson comes once, and BACK skips it", () => {
   const s = firstGame();
   s.run("press back; until view.flow.screen == 5 20s; relaunch; wait 4s; press enter; wait 500ms; press enter; wait 500ms; press back; until view.flow.screen == 5 20s");

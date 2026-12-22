@@ -83,6 +83,10 @@ class Lesson {
         return step == which && mPraiseMs <= 0;
     }
 
+    function praises(which as Number) as Boolean {
+        return step == which && mPraiseMs > 0;
+    }
+
     // True on the frame a move is learnt.
     function follow(ms as Number, bits as Number, ducked as Boolean) as Boolean {
         mClock += ms;

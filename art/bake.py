@@ -31,6 +31,7 @@ from missions import KINDS, MISSIONS, events
 DEMO = Path(__file__).resolve().parent.parent
 RAW = DEMO / "out" / "raw"
 SHEETS = DEMO / "art" / "sheets"
+WEB = DEMO / "art" / "web"
 PREVIEW = RAW / "preview"
 DRAWABLES = DEMO / "resources" / "drawables"
 BOOKS = DEMO / "resources" / "books"
@@ -943,6 +944,14 @@ def bake_icon():
     icon.save(DRAWABLES / "LauncherIcon.png")
 
 
+def bake_web():
+    """The Controls page's icons, for the buttons of the web page."""
+    icons = glyphs("icons.txt")
+    for name in ("GUN", "GRENADE", "SWAP", "PAUSE"):
+        art = scanner_type(scale2x(icons[name]), LED)
+        Image.fromarray(art).resize((art.shape[1] * 2, art.shape[0] * 2), Image.NEAREST).save(WEB / f"{name.lower()}.png")
+
+
 def save_preview(name, image):
     image.save(PREVIEW / f"{name}.png")
 
@@ -951,7 +960,7 @@ SETS = {"glow": bake_glow, "hero": bake_hero, "soldier": bake_soldier, "trooper"
         "dog": bake_dog, "quad": bake_quad, "gunquad": bake_gunquad, "courier": bake_courier, "ride": bake_ride, "items": bake_items,
         "gags": bake_gags, "props": bake_props, "tank": bake_tank, "hexa": bake_hexa, "python": bake_python, "spider": bake_spider,
         "mum": bake_mum, "smoke": bake_smoke, "boom": bake_boom, "gibs": bake_gibs, "stuffing": bake_stuffing, "shadow": bake_shadow, "letters": bake_letters,
-        "panels": bake_panels, "icon": bake_icon}
+        "panels": bake_panels, "icon": bake_icon, "web": bake_web}
 FIGURES = ["hero", "soldier", "trooper", "shield", "dog", "quad", "gunquad", "courier", "ride", "items", "gags", "props", "tank",
            "hexa", "python", "spider", "mum", "smoke", "boom", "letters"]
 OPAQUE = ["Glow0", "Glow1", "Glow2", "Glow3", "Glow4", "Tracer", "TracerUp", "Orb", "Muzzle"]
@@ -1004,7 +1013,7 @@ def run(name):
 
 if __name__ == "__main__":
     wanted = sys.argv[1:] or [*SETS, *MISSIONS]
-    for folder in (PREVIEW, DRAWABLES, BOOKS, LEVELS):
+    for folder in (PREVIEW, WEB, DRAWABLES, BOOKS, LEVELS):
         folder.mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(6) as pool:
         for name, result in pool.map(run, [w for w in wanted if w != "source"]):
