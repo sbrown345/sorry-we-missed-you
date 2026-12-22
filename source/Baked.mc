@@ -33,6 +33,16 @@ const SAY = 20;
 const BOSS = 21;
 const LAND = 22;
 
+const ICON_RESUME = 0;
+const ICON_AGAIN = 1;
+const ICON_PAD = 2;
+const ICON_FLAG = 3;
+const ICON_GUN = 4;
+const ICON_GRENADE = 5;
+const ICON_SWAP = 6;
+const ICON_PAUSE = 7;
+const ICONS = 8;
+
 const LEVELS = 5;
 
 module Baked {

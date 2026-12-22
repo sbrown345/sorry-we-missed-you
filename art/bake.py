@@ -820,10 +820,10 @@ def bake_shadow():
     save_strip("Shadow", images, [(ox, -a.shape[0] // 2 + 1) for a, ox in shapes])
 
 
-def glyphs():
-    """The hand-drawn capitals and digits in lettering.txt: a name line, then rows of # and dots."""
+def glyphs(file):
+    """Hand-drawn pictures: a name line, then rows of # and dots."""
     out = {}
-    for block in (Path(__file__).parent / "lettering.txt").read_text().strip().split("\n\n"):
+    for block in (Path(__file__).parent / file).read_text().strip().split("\n\n"):
         name, *lines = block.split("\n")
         out[name] = np.array([[c == "#" for c in line] for line in lines])
     return out
@@ -910,11 +910,14 @@ CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?&.,'-:/+%*"
 
 
 def bake_letters():
-    art = glyphs()
+    art = glyphs("lettering.txt")
+    icons = glyphs("icons.txt")
     images = [dispatch_label(scale2x(scale2x(art[c])), ord(c)) for c in CHARACTERS]
     for colour in (LED, PAPER):
         images += [scanner_type(scale2x(art[c]), colour) for c in CHARACTERS]
     images += [parcel(colours) for colours in (PARCEL_LOST, PARCEL_LIVE)]
+    for colour in (LED, PAPER):
+        images += [scanner_type(scale2x(icon), colour) for icon in icons.values()]
     frames = [(i[..., :3] / 255, np.zeros(i.shape[:2] + (3,)) + [0, 0, 1], i[..., 3] > 0, 0, 0) for i in images]
     return bake_figures("letters", frames, 255, lambda c, n: c, lambda c: c * 0, tight=False)
 
@@ -978,6 +981,8 @@ def write_source():
            f"const CELL_W = {CELL_W};", f"const CELL_H = {CELL_H};", f"const NO_FLOOR = {NO_FLOOR};",
            f"const GIB_SIZE = 26;", f"const STUFFING_SIZE = {STUFFING_SIZE};", f"const LIGHT_DIRS = {len(LIGHTS)};", f'const CHARACTERS = "{CHARACTERS}";', ""]
     out += [f"const {kind} = {i};" for i, kind in enumerate(KINDS)]
+    icons = list(glyphs("icons.txt"))
+    out += ["", *(f"const ICON_{name} = {i};" for i, name in enumerate(icons)), f"const ICONS = {len(icons)};"]
     out += ["", f"const LEVELS = {len(MISSIONS)};", "", "module Baked {"]
 
     def func(name, body, kind):

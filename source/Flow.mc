@@ -47,6 +47,7 @@ class Flow {
     private var mChoices as Array<Words> = [];
     private var mChoicesLit as Array<Words> = [];
     private var mChoiceIds as Array<Number or Symbol> = [];
+    private var mChoiceIcons as Array<Number> = [];
     private var mChoice as Number = 0;
 
     private var mPages as Array<Array> = [];
@@ -110,6 +111,7 @@ class Flow {
         mChoices = [];
         mChoicesLit = [];
         mChoiceIds = [];
+        mChoiceIcons = [];
         mChoice = 0;
         if (picture != null) {
             mLevel = null;
@@ -122,11 +124,13 @@ class Flow {
         mChoices = [];
         mChoicesLit = [];
         mChoiceIds = [];
+        mChoiceIcons = [];
         mChoice = 0;
         for (var i = 0; i < entries.size(); i++) {
             mChoices.add(white(entries[i][0] as String));
             mChoicesLit.add(blue(entries[i][0] as String));
             mChoiceIds.add(entries[i][1] as Number or Symbol);
+            if (entries[i].size() > 2) { mChoiceIcons.add(entries[i][2] as Number); }
         }
     }
 
@@ -184,7 +188,7 @@ class Flow {
         paused = true;
         mBits = 0;
         mHead = [big("PAUSED")];
-        choices([["RESUME", :resume], ["START AGAIN", :again], ["CONTROLS", :controls], ["GIVE UP", :quit]]);
+        choices([["RESUME", :resume, ICON_RESUME], ["START AGAIN", :again, ICON_AGAIN], ["CONTROLS", :controls, ICON_PAD], ["GIVE UP", :quit, ICON_FLAG]]);
     }
 
     private function step(by as Number) as Void {
@@ -480,7 +484,7 @@ class Flow {
                 return;
             }
             mHead[0].centre(dc, 90);
-            list(dc, 190);
+            iconList(dc, 190);
             return;
         }
         var tape = mTape;
@@ -514,15 +518,33 @@ class Flow {
         }
         var edges = [EDGE_UP, EDGE_DOWN, EDGE_START, EDGE_BACK];
         for (var i = 0; i < edges.size(); i++) { Marks.button(dc, edges[i], 0xF4FCFF, 10); }
-        mReminders[0].centre(dc, 34);
-        mReminders[1].centre(dc, 410);
-        mReminders[2].draw(dc, SCREEN_W - 30 - mReminders[2].width, 222);
+        mReminders[0].centre(dc, 24);
+        mReminders[1].centre(dc, 420);
+        mReminders[2].draw(dc, 390 - mReminders[2].width / 2, 260);
         mReminders[3].draw(dc, 34, 222);
-        mReminders[4].draw(dc, 58, 338);
-        mReminders[5].draw(dc, SCREEN_W - 62 - mReminders[5].width, 112);
-        mReminders[6].draw(dc, SCREEN_W - 58 - mReminders[6].width, 338);
+        mReminders[4].draw(dc, 62, 338);
+        mReminders[5].draw(dc, SCREEN_W - 66 - mReminders[5].width, 112);
+        mReminders[6].draw(dc, SCREEN_W - 62 - mReminders[6].width, 338);
         mReminders[7].centre(dc, 204);
         mReminders[8].centre(dc, 240);
+        icon(dc, ICON_GUN, false, 64, 204);
+        icon(dc, ICON_GRENADE, false, 108, 318);
+        icon(dc, ICON_SWAP, false, 366, 94);
+        icon(dc, ICON_PAUSE, false, 364, 318);
+        dash(dc, POSE_JUMP, 233, 152);
+        dash(dc, POSE_DUCK, 233, 412);
+        dash(dc, mMs / 110 % 6, 388, 252);
+    }
+
+    private function icon(dc as Graphics.Dc, which as Number, lit as Boolean, x as Number, y as Number) as Void {
+        var picture = mArt.icons[lit ? which : which + ICONS];
+        dc.drawBitmap(x - picture.getWidth() / 2, y - picture.getHeight() / 2, picture);
+    }
+
+    // Dash, standing at x, y.
+    private function dash(dc as Graphics.Dc, pose as Number, x as Number, y as Number) as Void {
+        var hero = mArt.hero;
+        dc.drawBitmap(x + hero.x[pose], y + hero.y[pose], hero.buffers[pose]);
     }
 
     private const REVIEWS = ["", "DRIVER WAS RUDE. 1 STAR.", "PARCEL DENTED. SO AM I.", "ARRIVED. SOME FIRE.", "PROMPT. LOUD. THOROUGH.", "ARRIVED EARLY. ON FIRE."];
@@ -747,6 +769,22 @@ class Flow {
             var rounds = mArt.rounds.buffers;
             dc.drawBitmap(SCREEN_W / 2 - gap - 6, y + 2, rounds[1]);
             dc.drawBitmap(SCREEN_W / 2 + gap - 6, y + 2, rounds[1]);
+        }
+    }
+
+    // A column of icons with their words lined up beside it.
+    private function iconList(dc as Graphics.Dc, top as Number) as Void {
+        var widest = 0;
+        for (var i = 0; i < mChoices.size(); i++) {
+            if (mChoices[i].width > widest) { widest = mChoices[i].width; }
+        }
+        var x = (SCREEN_W - widest - 44) / 2;
+        for (var i = 0; i < mChoices.size(); i++) {
+            var y = top + i * 41;
+            var lit = i == mChoice;
+            icon(dc, mChoiceIcons[i], lit, x + 14, y + 11);
+            (lit ? mChoicesLit : mChoices)[i].draw(dc, x + 44, y);
+            if (lit) { dc.drawBitmap(x - 24 - (Wave.at(mMs) * 4 >> 8), y + 5, mArt.rounds.buffers[1]); }
         }
     }
 }

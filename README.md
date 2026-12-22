@@ -23,7 +23,7 @@ The scenery was modelled in Blender. The sprites and story pictures were generat
 
 A soldier who stands shoots high, so duck. One who kneels shoots low, so jump. A finger can also slide from a side to the top. On the stolen drone, the top climbs and the bottom dives.
 
-Your first game starts with a lesson: one move at a time, with rings where your thumb goes or a light on the watch's edge beside the button. It goes on when you've made the move, and BACK skips it. In the first mission DUCK! and JUMP! appear while a round is still on its way, and **Controls** in the pause menu shows every control where it is on the watch. **How to play** in the menu repeats the lesson, then leaves you to try everything.
+Your first game starts with a lesson: one move at a time, with rings where your thumb goes or a light on the watch's edge beside the button. It goes on when you've made the move, and BACK skips it. In the first mission DUCK! and JUMP! appear while a round is still on its way, and **Controls** in the pause menu shows every control where it is on the watch, with a picture of what it does. **How to play** in the menu repeats the lesson, then leaves you to try everything.
 
 To play it in a browser, export it as a web page:
 
@@ -95,7 +95,7 @@ Each mission opens close on Dash and pulls back. The camera jumps in when a boss
 
 ## Build
 
-The game is built, run and timed with [monkeyjump](https://github.com/sbrown345/monkeyjump)'s `mj`. It needs commit `92a4b8f` or later, for the `keys` in `web.json`.
+The game is built, run and timed with [monkeyjump](https://github.com/sbrown345/monkeyjump)'s `mj`. It needs commit `24214f6` or later, for the `keys` in `web.json`.
 
 ```sh
 mj build . --release
@@ -114,6 +114,8 @@ To redo a sprite, replace its sheet and bake its set:
 ```sh
 uv run art/bake.py hero
 ```
+
+The lettering and the menu icons are drawn as rows of `#` in `art/lettering.txt` and `art/icons.txt`. Both are baked by the `letters` set.
 
 To change a level, edit its model in `art/levels/` or its script in `art/missions.py`, then rebuild it with Blender 5.3 and [uv](https://docs.astral.sh/uv/). A change to the script alone needs only the second command. The renders go in `out/raw`, which isn't checked in, so a fresh clone has to render a level before it can bake it.
 

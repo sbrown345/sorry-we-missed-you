@@ -110,6 +110,8 @@ class Art {
     var blue as Alphabet?;
     var white as Alphabet?;
     var rounds as Sprites = new Sprites();
+    // Indexed by the ICON_ constants, in blue and then again in white.
+    var icons as Array<Graphics.BufferedBitmap> = [];
 
     var hero as Sprites = new Sprites();
     var heroPalettes as Array<Array<Number>> = [];
@@ -224,7 +226,8 @@ class Art {
         big = new Alphabet(all, 0, 18, 4);
         blue = new Alphabet(all, count, 9, 2);
         white = new Alphabet(all, count * 2, 9, 2);
-        rounds.buffers = all.buffers.slice(count * 3, null);
+        rounds.buffers = all.buffers.slice(count * 3, -2 * ICONS);
+        icons = all.buffers.slice(-2 * ICONS, null);
     }
 
     function soloPalettes(book as Book) as Array<Array<Number>> {
