@@ -204,8 +204,9 @@ class Stage {
         var from = level;
         var sky = from.sky as Graphics.BufferedBitmap;
         var drop = from.height - SCREEN_W - camY;
+        // It ends where the far layer hides all of it.
         dc.drawBitmap(-(camX * (sky.getWidth() - SCREEN_W) / from.width), 0, sky);
-        if (sky.getHeight() < SCREEN_W) {
+        if (from.voidColour >= 0) {
             dc.setColor(from.voidColour, Graphics.COLOR_TRANSPARENT);
             dc.fillRectangle(0, sky.getHeight(), SCREEN_W, SCREEN_W - sky.getHeight());
         }

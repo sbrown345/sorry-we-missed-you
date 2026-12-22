@@ -32,6 +32,7 @@ class Level {
     var farParallax as Number = 0;
     var farSpeed as Number = 0;
     var farLoop as Number = 0;
+    // What is below a far layer that stops short of the screen's foot, or -1.
     var voidColour as Number = 0;
 
     var most as Number = 0;

@@ -211,6 +211,7 @@ STUFFING_SIZE = 16
 CELL_W, CELL_H = 168, 152
 FADE_X, FADE_Y = 24, 16
 TIER_W, NO_FLOOR = 16, 9999
+SCREEN = 466
 
 
 def cell_edges(size, step):
@@ -297,16 +298,17 @@ def bake_level(name):
     blank = lead // CELL_W
     chunks_at = [[*row[:4], row[4] + lead, row[5]] for row in tables[0] + tables[1]]
     cells, opaque = ([v for row in range(rows) for v in [empty] * blank + grid[row * columns:(row + 1) * columns]] for grid, empty in ((cells, -1), (opaque, 0)))
+    far, horizon = bake_far(name, mission["far"], width + lead, height)
     data = {"size": [width + lead, height, columns + blank, rows, len(tables[0])], "cells": cells, "opaque": opaque, **surfaces(terrain, lead),
             "chunks": chunks_at, "start": mission.get("start", [90, terrain["floors"][0][2]]), "lead": lead, "route": mission.get("route", []),
-            "far": bake_far(name, mission["far"]), "scroll": [mission["far"]["parallax"], mission["far"]["speed"], mission["far"]["loop"], mission["void"]],
-            "sky": bake_sky(name, mission), "events": events(mission), "words": [mission["title"], mission["tip"], mission["boss"]],
+            "far": far, "scroll": [mission["far"]["parallax"], mission["far"]["speed"], mission["far"]["loop"], mission.get("void", -1)],
+            "sky": bake_sky(name, mission, horizon), "events": events(mission), "words": [mission["title"], mission["tip"], mission["boss"]],
             "lifts": [[l["x"], l["y0"], l["y1"]] for l in terrain.get("lifts", [])]}
     (LEVELS / f"{name}.json").write_text(json.dumps(data, separators=(",", ":")))
     return {"chunks": chunks, "pixels": int(solid.sum())}
 
 
-def bake_far(name, far):
+def bake_far(name, far, width, height):
     night, fire, normal, solid = scenery(f"{name}_far", far.get("exposure", 2.0), 0.55)
     rows = far.get("rows", solid.shape[0])
     night, fire, normal, solid = (a[:rows] for a in (night, fire, normal, solid))
@@ -316,6 +318,15 @@ def bake_far(name, far):
     index = np.zeros(solid.shape, np.uint8)
     index[solid] = ids
     save_book(f"{name}Far", book)
+    save_preview(f"{name}-far", Image.fromarray(light(book, 0, 0)[index][..., :3]))
+    return cut_far(name, far, index, width, height)
+
+
+def cut_far(name, far, index, width, height):
+    """Cuts up what the camera can see of the layer. Returns the pieces, and the row the sky can stop at."""
+    if not far["loop"]:
+        index = index[:, :(width - SCREEN) * far["parallax"] // 256 + SCREEN]
+    rows = index.shape[0]
     sheet = Sheet(f"{name.capitalize()}Far")
     top = far["bottom"] - rows
     for x in range(0, index.shape[1], 192):
@@ -324,15 +335,16 @@ def bake_far(name, far):
             pixels, dx, dy = kept
             sheet.add(pixels, x + dx, top + dy)
     table, _ = sheet.save()
-    save_preview(f"{name}-far", Image.fromarray(light(book, 0, 0)[index][..., :3]))
-    return table
+    gaps = np.nonzero((index == 0).any(axis=1))[0]
+    lowest = (height - SCREEN) * far["parallax"] // 256
+    return table, min(SCREEN, top + int(gaps.max(initial=-1)) + 1 + lowest)
 
 
 SKY_W = 560
 
 
-def bake_sky(name, mission):
-    """One opaque picture. Returns its palette."""
+def bake_sky(name, mission, horizon):
+    """One opaque picture, as far down as the horizon. Returns its palette."""
     if name == "pier":
         sky = harbour_sky()
     else:
@@ -342,7 +354,7 @@ def bake_sky(name, mission):
         art = art.resize((w, h), Image.LANCZOS) if w >= SKY_W else art.resize((SKY_W, round(art.height * SKY_W / art.width)), Image.LANCZOS)
         sky = art.crop(((art.width - SKY_W) // 2, art.height - h, (art.width + SKY_W) // 2, art.height))
     small = sky.quantize(255, Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG)
-    Image.fromarray(INDEX_COLOURS[np.asarray(small).astype(int) + 1]).save(DRAWABLES / f"{name.capitalize()}Sky.png")
+    Image.fromarray(INDEX_COLOURS[np.asarray(small).astype(int)[:horizon] + 1]).save(DRAWABLES / f"{name.capitalize()}Sky.png")
     colours = np.array(small.getpalette()[:765] + [0] * 765)[:765].reshape(-1, 3)
     return [-1] + [int(((r << 16 | g << 8 | b) & 0xF8FCF8) | CODE[k + 1]) for k, (r, g, b) in enumerate(colours)]
 

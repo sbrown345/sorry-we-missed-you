@@ -175,18 +175,18 @@ MISSIONS = {
         far=dict(rows=205, bottom=312, parallax=96, speed=0, loop=0), void=0x101828, crew=["SOLDIER", "QUAD"], script=PIER),
     "train": dict(
         title=["TRACK &", "TRACE"], tip="DO NOT LEAN OUT. JUMP.", boss="NEXT DAY AIR", start=[60, 343],
-        far=dict(bottom=466, parallax=40, speed=90, loop=1600, exposure=2.0, haze=(0.42, 0.24, 0.34)), void=0x1A1024, crew=["QUAD"], script=TRAIN),
+        far=dict(bottom=466, parallax=40, speed=90, loop=1600, exposure=2.0, haze=(0.42, 0.24, 0.34)), crew=["QUAD"], script=TRAIN),
     "temple": dict(
         title=["TEMPLE", "RUNTIME"], tip="NO EXCEPTIONS", boss="PYTHON", start=[90, 470],
-        far=dict(bottom=466, parallax=80, speed=0, loop=0, exposure=2.0, haze=(0.12, 0.28, 0.22)), void=0x0C1C18, crew=[], script=TEMPLE),
+        far=dict(bottom=466, parallax=80, speed=0, loop=0, exposure=2.0, haze=(0.12, 0.28, 0.22)), crew=[], script=TEMPLE),
     "tower": dict(
         title=["ELEVATOR", "PITCH"], tip="GOING UP. UNINVITED.", boss="STREAK FREE", start=[60, 2582],
-        far=dict(bottom=466, parallax=36, speed=0, loop=0, exposure=1.9, haze=(0.24, 0.12, 0.36)), void=0x141028, crew=["QUAD"], script=TOWER,
+        far=dict(bottom=466, parallax=36, speed=0, loop=0, exposure=1.9, haze=(0.24, 0.12, 0.36)), crew=["QUAD"], script=TOWER,
         route=[[430, 2510], [330, 2440], [175, 2372], [245, 2306], [400, 2250], [335, 1690], [160, 1618], [235, 1546], [430, 1474], [360, 1402], [435, 1330], [365, 1258],
                [305, 717], [485, 648], [410, 579], [240, 510], [310, 441], [360, 356]]),
     "cloud": dict(
         title=["HEAD IN", "THE CLOUD"], tip="ALL DATA IS CARRY-ON", boss="M.U.M.", start=[110, 300], lead=LEAD,
-        far=dict(bottom=466, parallax=60, speed=40, loop=1600, exposure=2.0, haze=(0.42, 0.26, 0.38)), void=0x1A1430, crew=["QUAD", "GUNQUAD"], script=CLOUD),
+        far=dict(bottom=466, parallax=60, speed=40, loop=1600, exposure=2.0, haze=(0.42, 0.26, 0.38)), crew=["QUAD", "GUNQUAD"], script=CLOUD),
 }
 
 
