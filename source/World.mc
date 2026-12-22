@@ -63,6 +63,7 @@ class World {
     var items as Items;
     var boss as Boss?;
     var hud as Hud;
+    var cue as Cue?;
 
     var camX as Number = 0;
     var camY as Number = 0;
@@ -159,6 +160,8 @@ class World {
             update(ms, bits);
             draw(dc, x, y - shake);
         }
+        var hint = cue;
+        if (hint != null) { hint.draw(dc, self, bits, ms); }
         hud.draw(dc, self, ms);
     }
 

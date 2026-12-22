@@ -2,13 +2,26 @@
   "title": "Sorry We Missed You",
   "about": "He was in all day. A run-and-gun about one parcel, a dressing gown and a very polite machine.",
   "controls": {
+    "left": "Run",
+    "right": "Run",
+    "top": "Jump",
+    "bottom": "Duck",
     "up": "Fire",
     "hold up": "Keep firing",
     "down": "Grenade",
-    "start": "Swap weapon",
+    "start": "Swap gun",
     "back": "Pause",
-    "touch": "Hold a side to run, the top to jump, the bottom to duck"
+    "touch": "Hold the top for a higher jump, and tap it again in the air"
   },
   "background": "#030c22",
-  "accent": "#268cff"
+  "accent": "#268cff",
+  "keys": {
+    "a": "left",
+    "d": "right",
+    "w": "top",
+    "s": "bottom",
+    "j": "up",
+    "k": "down",
+    "l": "start"
+  }
 }

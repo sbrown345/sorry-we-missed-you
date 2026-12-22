@@ -11,6 +11,8 @@ const CRATE_LAP = 320;
 const ROW_TOP = 243;
 const ROW_PITCH = 26;
 const ROW_LIT_MS = 1100;
+const ORB_HEIGHT = 62;
+const ORB_WAIT_MS = 900;
 
 const ROW_RUN = 0;
 const ROW_JUMP = 1;
@@ -19,7 +21,8 @@ const ROW_FIRE = 3;
 const ROW_GRENADE = 4;
 const ROW_SWAP = 5;
 
-// The HOW TO PLAY screen: Dash on a parcel belt, doing what each touch and button does.
+// The HOW TO PLAY screen: Dash on a parcel belt, doing what each touch and button does. A lesson comes first,
+// and after it a list of every move to try.
 // Heights are thousandths of a pixel above the belt, and x runs from the left of his little stage.
 class Coach {
     private const ROWS = ["HOLD A SIDE: RUN", "TAP THE TOP: JUMP", "HOLD THE BOTTOM: DUCK", "UP: FIRE", "DOWN: GRENADE", "START: SWAP WEAPON"];
@@ -38,6 +41,12 @@ class Coach {
     private var mAsides as Array<Words> = [];
     private var mRow as Number = -1;
     private var mRowMs as Number = 0;
+
+    private var mLesson as Lesson;
+    // A round fired at Dash while he learns to duck, in thousandths of a pixel, or 0 while the next one waits.
+    private var mOrbX as Number = 0;
+    private var mOrbWaitMs as Number = 0;
+    private var mHurtMs as Number = 0;
 
     private var mClock as Number = 0;
     private var mLow as Boolean = false;
@@ -69,6 +78,7 @@ class Coach {
     function initialize(art as Art, sound as Sound) {
         mArt = art;
         mSound = sound;
+        mLesson = new Lesson(art);
         mStage = Graphics.createBufferedBitmap({:width => COACH_W, :height => COACH_H, :colorDepth => 16}).get() as Graphics.BufferedBitmap;
         mLook.setMatrix([2.0, 0.0, 0.0, 0.0, 2.0, COACH_TOP.toFloat()]);
         var blue = art.blue as Alphabet;
@@ -81,6 +91,10 @@ class Coach {
         for (var i = 0; i < ASIDES.size(); i++) { mAsides.add(new Words(white, ASIDES[i])); }
     }
 
+    function taught() as Boolean {
+        return mLesson.over();
+    }
+
     private function show(row as Number) as Void {
         mRow = row;
         mRowMs = ROW_LIT_MS;
@@ -91,11 +105,21 @@ class Coach {
         mClock += ms;
         if (mRowMs > 0) { mRowMs -= ms; }
         act(ms, bits);
+        if (mLesson.follow(ms, bits, shootAtHim(ms))) { mSound.play(SOUND_PICKUP); }
         var stage = mStage as Graphics.BufferedBitmap;
         draw(stage.getDc());
         dc.setColor(0x030C22, 0x030C22);
         dc.clear();
         dc.drawBitmap2(0, 0, stage, {:transform => mLook, :filterMode => Graphics.FILTER_MODE_POINT});
+        if (mLesson.over()) { list(dc); } else { mLesson.draw(dc); }
+        if (zone != NO_ZONE) {
+            var z = Thumb.ZONES[zone];
+            dc.setFill(0x50268CFF);
+            dc.fillRectangle(z[0], z[1], z[2], z[3]);
+        }
+    }
+
+    private function list(dc as Graphics.Dc) as Void {
         for (var i = 0; i < mRows.size(); i++) {
             var y = ROW_TOP + i * ROW_PITCH;
             if (i != mRow || mRowMs <= 0) {
@@ -108,11 +132,33 @@ class Coach {
             line.centre(dc, y);
         }
         mAsides[mClock / 2600 % mAsides.size()].centre(dc, ROW_TOP + ROWS.size() * ROW_PITCH + 4);
-        if (zone != NO_ZONE) {
-            var z = Thumb.ZONES[zone];
-            dc.setFill(0x50268CFF);
-            dc.fillRectangle(z[0], z[1], z[2], z[3]);
+    }
+
+    // True when a round has gone over his head.
+    private function shootAtHim(ms as Number) as Boolean {
+        if (mHurtMs > 0) { mHurtMs -= ms; }
+        if (!mLesson.wants(LESSON_DUCK)) {
+            mOrbX = 0;
+            return false;
         }
+        if (mOrbX == 0) {
+            mOrbWaitMs += ms;
+            if (mOrbWaitMs < ORB_WAIT_MS) { return false; }
+            mOrbWaitMs = 0;
+            mOrbX = (COACH_W + 10) * 1000;
+            mSound.play(SOUND_CHIRP);
+        }
+        var before = mOrbX;
+        mOrbX -= 105 * ms;
+        if (!mLow && mRise < 40000 && mOrbX < (DASH_X + 14) * 1000 && before > (DASH_X - 14) * 1000) {
+            mOrbX = 0;
+            mHurtMs = 420;
+            mSound.play(SOUND_HURT);
+            return false;
+        }
+        if (mOrbX < (DASH_X - 24) * 1000 && mLow) { return true; }
+        if (mOrbX < -10000) { mOrbX = 0; }
+        return false;
     }
 
     private function act(ms as Number, bits as Number) as Void {
@@ -253,6 +299,7 @@ class Coach {
     }
 
     private function pose() as Number {
+        if (mHurtMs > 0) { return POSE_KNOCKED; }
         if (mThrowMs > 0) { return POSE_THROW; }
         if (mJumps > 0) { return mAimMs > 0 ? POSE_AIR_FIRE : mSpeed < -110 ? POSE_FALL : POSE_JUMP; }
         if (mLow) { return mMuzzleMs > 0 ? POSE_DUCK_FIRE : POSE_DUCK; }
@@ -295,6 +342,7 @@ class Coach {
         buffer.setPalette(art.heroPalettes[lit]);
         dc.drawBitmap(DASH_X + hero.x[frame], floor + 1 - mRise / 1000 + hero.y[frame], buffer);
         for (var i = 0; i < mShots.size(); i++) { drawShot(dc, mShots[i], floor); }
+        if (mOrbX > 0) { dc.drawBitmap(mOrbX / 1000 - 10, floor - ORB_HEIGHT - 10, mArt.orb as Graphics.BufferedBitmap); }
         drawFlash(dc, floor - mRise / 1000 - gunHeight());
         if (mBoomMs > 0) { drawBoom(dc, floor - mBoomY); }
     }

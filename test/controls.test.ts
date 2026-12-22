@@ -3,7 +3,7 @@ import { build, callPath, resolvePath, Session, setPath } from "./game.ts";
 
 const TOP = [233, 70], TOP_RIGHT = [380, 90], RIGHT = [410, 240], BOTTOM = [233, 410], ON_AN_EDGE = [233, 240];
 const RISE_PER_PX = 16;
-const PLAYING = 5, MENU = 2;
+const PLAYING = 5, MENU = 2, LEARNING = 9;
 
 let prg = "";
 
@@ -11,10 +11,17 @@ beforeAll(async () => {
   prg = await build();
 }, 120_000);
 
-// The first mission, played by hand, with the opening zoom over and nobody else about.
-function play() {
+// Someone's first game: past the title, the menu and the story, to the lesson.
+function firstGame() {
   const s = new Session(prg, { logFile: false }).start();
-  s.run("wait 4s; press enter; wait 500ms; press enter; wait 500ms; press back; until view.flow.screen == 5 20s; wait 2300ms");
+  s.run("wait 4s; press enter; wait 500ms; press enter; wait 500ms; press back; wait 300ms");
+  return s;
+}
+
+// The first mission, played by hand, with the lesson skipped, the opening zoom over and nobody else about.
+function play() {
+  const s = firstGame();
+  s.run("press back; until view.flow.screen == 5 20s; wait 2300ms");
   const { sim } = s;
   const get = (path: string) => resolvePath(sim, `view.flow.${path}`);
   const wait = (ms: number) => {
@@ -150,4 +157,47 @@ test("DOWN throws a grenade, START swaps the weapon, and BACK pauses and carries
   g.key("enter")();
   g.wait(300);
   expect(g.get("screen")).toBe(MENU);
+});
+
+test("the lesson waits for each move, a round that isn't ducked doesn't count, and the mission follows", () => {
+  const s = firstGame(), { sim } = s;
+  const get = (path: string) => resolvePath(sim, `view.flow.${path}`);
+  const step = () => Number(get("mCoach.mLesson.step"));
+  const hold = ([x, y]: number[], ms: number) => {
+    const finger = sim.touchDown(x!, y!);
+    s.run(`wait ${ms}ms`);
+    finger.lift();
+    s.run("wait 1200ms");
+  };
+  const press = (name: string, ms = 80) => s.run(`press ${name} ${ms}; wait 1200ms`);
+  expect(get("screen")).toBe(LEARNING);
+  s.run("wait 3s");
+  hold(TOP, 100);
+  expect(step()).toBe(0);
+  hold(RIGHT, 900);
+  expect(step()).toBe(1);
+  hold(TOP, 100);
+  expect(step()).toBe(2);
+  hold(TOP, 100);
+  expect(step()).toBe(2);
+  hold(TOP_RIGHT, 300);
+  expect(step()).toBe(3);
+  s.run("wait 4s");
+  expect(step()).toBe(3);
+  hold(BOTTOM, 4000);
+  expect(step()).toBe(4);
+  press("up", 1000);
+  expect(step()).toBe(5);
+  press("down");
+  expect(step()).toBe(6);
+  press("enter");
+  s.run("until view.flow.screen == 5 20s");
+  expect(get("screen")).toBe(PLAYING);
+  expect(sim.crash).toBeNull();
+});
+
+test("the lesson comes once, and BACK skips it", () => {
+  const s = firstGame();
+  s.run("press back; until view.flow.screen == 5 20s; relaunch; wait 4s; press enter; wait 500ms; press enter; wait 500ms; press back; until view.flow.screen == 5 20s");
+  expect(resolvePath(s.sim, "view.flow.screen")).toBe(PLAYING);
 });

@@ -31,6 +31,14 @@ module Scores {
         Application.Storage.setValue("scores", out as Array<Application.Storage.ValueType>);
     }
 
+    function taught() as Boolean {
+        return Application.Storage.getValue("taught") != null;
+    }
+
+    function teach() as Void {
+        Application.Storage.setValue("taught", true);
+    }
+
     function unlocked() as Number {
         var saved = Application.Storage.getValue("unlocked") as Number?;
         return saved == null ? 0 : saved;

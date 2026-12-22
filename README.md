@@ -23,7 +23,7 @@ The scenery was modelled in Blender. The sprites and story pictures were generat
 
 A soldier who stands shoots high, so duck. One who kneels shoots low, so jump. A finger can also slide from a side to the top. On the stolen drone, the top climbs and the bottom dives.
 
-**How to play** in the menu lets you try it all: the part of the screen you touch lights up, so does its line, and Dash does the move.
+Your first game starts with a lesson: one move at a time, with rings where your thumb goes or a light on the watch's edge beside the button. It goes on when you've made the move, and BACK skips it. In the first mission DUCK! and JUMP! appear while a round is still on its way, and the pause menu shows every control where it is on the watch. **How to play** in the menu repeats the lesson, then leaves you to try everything.
 
 To play it in a browser, export it as a web page:
 
@@ -31,7 +31,7 @@ To play it in a browser, export it as a web page:
 mj web . out/play.html --build --release
 ```
 
-`web.json` holds the page's title, colours and control labels.
+`web.json` holds the page's title, colours, control labels and keys. On a computer, W A S D is the thumb on the screen (jump, left, duck, right, and W with D jumps right), J fires, K throws a grenade and L swaps weapon.
 
 Dash has six parcels of health and three lives. Falling down a hole costs a parcel and puts him back where he last stood. Kills in quick succession raise a multiplier, up to 8. The five-round rifle never runs out, and the other four weapons are picked up along the way: a spreadsheet (spread gun), a laser pointer, a hot take (flamethrower) and push notifications (rockets). Finishing a level pays extra for time, health and taking no hits. The eight best scores keep their initials.
 
@@ -95,7 +95,7 @@ Each mission opens close on Dash and pulls back. The camera jumps in when a boss
 
 ## Build
 
-The game is built, run and timed with [monkeyjump](https://github.com/sbrown345/monkeyjump)'s `mj`. It needs commit `804db47` or later, for `web.json`.
+The game is built, run and timed with [monkeyjump](https://github.com/sbrown345/monkeyjump)'s `mj`. It needs commit `92a4b8f` or later, for the `keys` in `web.json`.
 
 ```sh
 mj build . --release

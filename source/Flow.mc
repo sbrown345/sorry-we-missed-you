@@ -25,6 +25,7 @@ const DEMO_MS = 60000;
 const TITLE_Y = 48;
 const TITLE_LINE = 51;
 const FADE_MS = 260;
+const NO_LEVEL = -1;
 const BRIEF_LEAST_MS = 1800;
 
 // Which screen is up and what comes after it. World plays the levels.
@@ -63,12 +64,14 @@ class Flow {
 
     private var mPilot as Pilot = new Pilot();
     private var mCoach as Coach?;
+    private var mAfterHelp as Number = NO_LEVEL;
     private var mTape as Tape?;
     var paused as Boolean = false;
     private var mBits as Number = 0;
     private var mTouch as Number = 0;
     private var mFast as Boolean = false;
     private var mCarry as Array<Number> = [];
+    private var mReminders as Array<Words> = [];
 
     private var mRows as Array<Array<Words>> = [];
     private var mRating as Number = 0;
@@ -141,7 +144,7 @@ class Flow {
             return true;
         }
         if (screen == SCREEN_HELP) {
-            if (key == WatchUi.KEY_ESC) { showMenu(); } else { ask(key); }
+            if (key == WatchUi.KEY_ESC) { leaveHelp(); } else { ask(key); }
             return true;
         }
         if (key == WatchUi.KEY_ENTER) { select(); }
@@ -221,7 +224,7 @@ class Flow {
         else if (id == :missions) { showMissions(); }
         else if (id == :replays) { showReplays(); }
         else if (id == :scores) { showScores(-1); }
-        else if (id == :help) { showHelp(); }
+        else if (id == :help) { showHelp(NO_LEVEL); }
         else if (id == :music) { switchMusic(); }
         else if (id == :menu || id == :quit) { showMenu(); }
         else if (id == :resume) { unpause(); }
@@ -282,11 +285,18 @@ class Flow {
         choices(entries);
     }
 
-    private function showHelp() as Void {
+    // With a level, that level starts when the lesson is over.
+    private function showHelp(then as Number) as Void {
+        mAfterHelp = then;
         enter(SCREEN_HELP, null, false);
         mBits = 0;
         mCoach = new Coach(mArt, sound);
         sound.music(-1);
+    }
+
+    private function leaveHelp() as Void {
+        Scores.teach();
+        if (mAfterHelp == NO_LEVEL) { showMenu(); } else { startGame(mAfterHelp); }
     }
 
     private function showStory(pages as Array<Array>, then as Method() as Void) as Void {
@@ -328,6 +338,11 @@ class Flow {
     }
 
     private function startGame(level as Number) as Void {
+        if (!Scores.taught()) {
+            closeWorld();
+            showHelp(level);
+            return;
+        }
         mCarry = [HERO_HP, HERO_LIVES, RIFLE, 0, 0, 0, 0, 0, 0];
         startLevel(level, BY_PLAYER);
     }
@@ -440,6 +455,7 @@ class Flow {
         next.score = kit[3];
         for (var i = 0; i < WEAPONS; i++) { next.hero.ammo[i] = kit[4 + i]; }
         if (mBy == BY_PLAYER) { mTape = new Tape(mPlaying, seed, kit); }
+        if (mBy == BY_PLAYER && mPlaying == 0) { next.cue = new Cue(mArt); }
         world = next;
         screen = SCREEN_PLAY;
         mMs = 0;
@@ -456,8 +472,9 @@ class Flow {
         if (paused) {
             dc.setColor(0x030C22, 0x030C22);
             dc.clear();
-            mHead[0].centre(dc, 100);
+            mHead[0].centre(dc, 68);
             list(dc, 190);
+            remind(dc);
             return;
         }
         var tape = mTape;
@@ -481,6 +498,23 @@ class Flow {
             return;
         }
         if (now.state != PLAYING && now.stateMs > 4200) { finish(now); }
+    }
+
+    // What each button and each part of the screen does, round the edge of the pause menu.
+    private function remind(dc as Graphics.Dc) as Void {
+        if (mReminders.size() == 0) {
+            var words = ["JUMP", "DUCK", "RUN", "FIRE", "GRENADE", "SWAP", "RESUME"];
+            for (var i = 0; i < words.size(); i++) { mReminders.add(i < 3 ? blue(words[i]) : white(words[i])); }
+        }
+        var edges = [EDGE_UP, EDGE_DOWN, EDGE_START, EDGE_BACK];
+        for (var i = 0; i < edges.size(); i++) { Marks.button(dc, edges[i], 0xF4FCFF, 10); }
+        mReminders[0].centre(dc, 34);
+        mReminders[1].centre(dc, 410);
+        mReminders[2].draw(dc, SCREEN_W - 30 - mReminders[2].width, 222);
+        mReminders[3].draw(dc, 34, 222);
+        mReminders[4].draw(dc, 58, 338);
+        mReminders[5].draw(dc, SCREEN_W - 48 - mReminders[5].width, 108);
+        mReminders[6].draw(dc, SCREEN_W - 58 - mReminders[6].width, 338);
     }
 
     private const REVIEWS = ["", "DRIVER WAS RUDE. 1 STAR.", "PARCEL DENTED. SO AM I.", "ARRIVED. SOME FIRE.", "PROMPT. LOUD. THOROUGH.", "ARRIVED EARLY. ON FIRE."];
@@ -624,6 +658,7 @@ class Flow {
         } else if (screen == SCREEN_HELP) {
             (mCoach as Coach).frame(dc, ms, mBits | mTouch, thumb.zone);
             mBits &= HELD_FIRE;
+            if (mAfterHelp != NO_LEVEL && (mCoach as Coach).taught()) { leaveHelp(); }
         } else {
             page(dc);
         }
