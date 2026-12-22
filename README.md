@@ -103,7 +103,7 @@ mj run . "wait 5s; press down; wait 20s; shot out/pier.png"
 MJ=path/to/monkeyjump bun test --timeout 30000
 ```
 
-One test drops Dash down every column of every gap and checks he lands back on firm ground. The other plays with a simulated finger and buttons. Without `MJ` it uses the checkout that `mj` is linked to.
+One test drops Dash down every column of every gap and checks he lands back on firm ground. Another plays with a simulated finger and buttons, and a third checks that every mission leaves room in the graphics pool. Without `MJ` it uses the checkout that `mj` is linked to.
 
 To make the browser version, which `web.json` describes:
 
