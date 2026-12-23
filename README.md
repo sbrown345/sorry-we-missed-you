@@ -99,7 +99,7 @@ The game is built, run and timed with [monkeyjump](https://github.com/sbrown345/
 
 ```sh
 mj build . --release
-mj run . "wait 5s; press down; wait 20s; shot out/pier.png"
+mj run bin/release/MissedYou.prg "wait 5s; press down; wait 20s; shot out/pier.png"
 MJ=path/to/monkeyjump bun test --timeout 30000
 ```
 
