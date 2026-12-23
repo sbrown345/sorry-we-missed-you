@@ -23,11 +23,18 @@ class Hud {
     private var mGearAt as Number = 0;
     private var mGearShown as Number = -1;
     private var mSpeaker as Words;
+    // Everything M.U.M. says in this level, in the order she says it. Laid out while it loads, because that takes
+    // long enough to see. The next one is baked a letter a frame.
+    private var mLines as Array<String>;
+    private var mCaptions as Array<Paragraph> = [];
+    private var mSaid as Number = 0;
+    private var mBaking as Boolean = false;
     private var mCaption as Paragraph?;
     private var mCaptionMs as Number = 0;
     private var mTitleMs as Number = 0;
     private var mBossName as Words;
 
+    private var mPhrases as Dictionary<String, Words> = {};
     private var mPopups as Number = 0;
     private var mPopupWords as Array<Words?> = new Array<Words?>[MAX_POPUPS];
     private var mPopupX as Array<Number> = new Array<Number>[MAX_POPUPS];
@@ -44,18 +51,37 @@ class Hud {
         mStatus = [Art.clearBuffer(STATUS_W, STATUS_H), Art.clearBuffer(STATUS_W, STATUS_H)];
         mGear = [Art.clearBuffer(GEAR_W, GEAR_H), Art.clearBuffer(GEAR_W, GEAR_H)];
         mSpeaker = new Words(art.blue as Alphabet, "M.U.M.:").bake();
+        mLines = [].addAll(level.lines).addAll(Boss.lines(level.number)) as Array<String>;
+        for (var i = 0; i < mLines.size(); i++) { mCaptions.add(new Paragraph(art.white as Alphabet, mLines[i], 23, 0)); }
+        while (mCaptions[0].bakeMore()) {}
+        addPhrases(ITEM_NAMES);
+        addPhrases([FALL_WORDS]);
+        for (var i = 0; i < level.cast.size(); i++) { addPhrases(Foes.phrases(level.cast[i])); }
+    }
+
+    // Words that pop up in play, laid out now because that takes long enough to see. They are never baked: that
+    // takes longer still, and all of them ready would fill 1% of the graphics pool.
+    private function addPhrases(texts as Array<String>) as Void {
+        for (var i = 0; i < texts.size(); i++) {
+            if (!mPhrases.hasKey(texts[i])) { mPhrases.put(texts[i], new Words(mArt.blue as Alphabet, texts[i])); }
+        }
     }
 
     // Something M.U.M. says over the loudspeakers.
     function say(line as String) as Void {
-        mCaption = new Paragraph(mArt.white as Alphabet, line, 23, 0).bake();
+        var at = mLines.indexOf(line);
+        var last = mCaption;
+        if (last != null && last != mCaptions[at]) { last.unbake(); }
+        mCaption = mCaptions[at];
         mCaptionMs = CAPTION_MS;
+        mSaid = at;
+        mBaking = true;
     }
 
     function popup(text as String, x as Number, y as Number, clock as Number) as Void {
         if (mPopups == MAX_POPUPS) { dropPopup(); }
-        var words = new Words(mArt.blue as Alphabet, text);
-        mPopupWords[mPopups] = words.count > 3 ? words.bake() : words;
+        var words = mPhrases[text];
+        mPopupWords[mPopups] = words == null ? new Words(mArt.blue as Alphabet, text) : words;
         for (var i = 0; i < mPopups; i++) {
             // One on top of another can't be read, so the new one goes underneath.
             var risen = mPopupY[i] - (clock - mPopupBorn[i]) / 28;
@@ -95,12 +121,13 @@ class Hud {
     function draw(dc as Graphics.Dc, world as World, ms as Number) as Void {
         var hero = world.hero;
         var by = world.multiplier();
-        var status = world.score << 7 | hero.hp << 4 | by;
+        var status = world.score << 4 | by;
         if (status != mStatusShown) {
             mStatusShown = status;
             mStatusAt = 1 - mStatusAt;
-            paintStatus(mStatus[mStatusAt].getDc(), world.score, hero.hp, by);
+            paintStatus(mStatus[mStatusAt].getDc(), world.score, by);
         }
+        dc.drawBitmap((SCREEN_W - STATUS_W) / 2 + 25, 22, mArt.hearts[hero.hp]);
         dc.drawBitmap((SCREEN_W - STATUS_W) / 2, 22, mStatus[mStatusAt]);
         var gear = hero.ammo[hero.weapon] << 6 | hero.weapon << 3 | hero.lives;
         if (gear != mGearShown) {
@@ -114,6 +141,7 @@ class Hud {
             mSpeaker.centre(dc, 98);
             (mCaption as Paragraph).draw(dc, 122, 99);
         }
+        if (mBaking) { mBaking = mCaptions[mSaid].bakeMore() || mSaid + 1 < mCaptions.size() && mCaptions[mSaid + 1].bakeMore(); }
         mTitleMs += ms;
         if (mTitleMs < START_TITLE_MS) { stack(dc, mTitle, mTitleMs); }
         if (world.state == WON && world.stateMs > 900) { stack(dc, mWon, world.stateMs - 900); }
@@ -132,11 +160,9 @@ class Hud {
         for (var i = 0; i < lines.size(); i++) { lines[i].drop(dc, TITLE_TOP + i * 52, ms - i * 260); }
     }
 
-    private function paintStatus(dc as Graphics.Dc, score as Number, hp as Number, by as Number) as Void {
+    private function paintStatus(dc as Graphics.Dc, score as Number, by as Number) as Void {
         dc.setColor(Graphics.COLOR_TRANSPARENT, Graphics.COLOR_TRANSPARENT);
         dc.clear();
-        var rounds = mArt.rounds.buffers;
-        for (var p = 0; p < HERO_HP; p++) { dc.drawBitmap(25 + p * 14, 0, rounds[p < hp ? 1 : 0]); }
         var blue = mArt.blue as Alphabet;
         blue.number(dc, score, by > 1 ? 98 : 112, 20, 5);
         if (by > 1) {

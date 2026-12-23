@@ -717,6 +717,7 @@ class Flow {
         } else {
             page(dc);
         }
+        sound.flush();
         if (mMs < FADE_MS && screen != SCREEN_BRIEF) {
             dc.setFill(Graphics.createColor(255 - 255 * mMs / FADE_MS, 0, 0, 0));
             dc.fillRectangle(0, 0, SCREEN_W, SCREEN_W);

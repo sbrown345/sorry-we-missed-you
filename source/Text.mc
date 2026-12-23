@@ -49,6 +49,8 @@ class Words {
     private var mGlyphs as Array<Number> = [];
     private var mX as Array<Number> = [];
     private var mWhole as Graphics.BufferedBitmap?;
+    private var mPart as Graphics.BufferedBitmap?;
+    private var mDone as Number = 0;
 
     function initialize(alphabet as Alphabet, text as String) {
         mAlphabet = alphabet;
@@ -69,10 +71,37 @@ class Words {
 
     // One picture instead of a draw per letter, for words that stay up during play.
     function bake() as Words {
-        var whole = Art.clearBuffer(width + mAlphabet.overlap, mAlphabet.height);
-        drawSome(whole.getDc(), 0, 0, count);
-        mWhole = whole;
+        while (bakeMore()) {}
         return self;
+    }
+
+    // Does one step of bake, because a letter into a buffer takes as long as seven onto the screen. False when it's done.
+    function bakeMore() as Boolean {
+        if (mWhole != null) { return false; }
+        var part = mPart;
+        if (part == null) {
+            mPart = Art.clearBuffer(width + mAlphabet.overlap, mAlphabet.height);
+            mDone = 0;
+            return true;
+        }
+        if (mDone < count) {
+            part.getDc().drawBitmap(mX[mDone], 0, mAlphabet.sprites.buffers[mGlyphs[mDone]]);
+            mDone++;
+            return true;
+        }
+        mWhole = part;
+        mPart = null;
+        return false;
+    }
+
+    function unbake() as Void {
+        mWhole = null;
+        mPart = null;
+    }
+
+    function whole() as Graphics.BufferedBitmap {
+        bake();
+        return mWhole as Graphics.BufferedBitmap;
     }
 
     function draw(dc as Graphics.Dc, x as Number, y as Number) as Void {
@@ -140,9 +169,15 @@ class Paragraph {
         for (var i = 0; i < mLines.size(); i++) { letters += mLines[i].count; }
     }
 
-    function bake() as Paragraph {
-        for (var i = 0; i < mLines.size(); i++) { mLines[i].bake(); }
-        return self;
+    function bakeMore() as Boolean {
+        for (var i = 0; i < mLines.size(); i++) {
+            if (mLines[i].bakeMore()) { return true; }
+        }
+        return false;
+    }
+
+    function unbake() as Void {
+        for (var i = 0; i < mLines.size(); i++) { mLines[i].unbake(); }
     }
 
     function height() as Number {

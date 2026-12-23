@@ -159,12 +159,13 @@ class Stage {
         return gap >= middle ? middle : mHidden[gap >> 3];
     }
 
-    function draw(dc as Graphics.Dc, camX as Number, camY as Number, shake as Number, clock as Number) as Void {
+    // Only what shows between left and right and between head and foot is drawn: a zoom shows part of the frame.
+    function draw(dc as Graphics.Dc, camX as Number, camY as Number, shake as Number, clock as Number, left as Number, right as Number, head as Number, foot as Number) as Void {
         var columns = mColumns;
-        var firstRow = camY / CELL_H;
-        var lastRow = (camY + SCREEN_W - 1) / CELL_H;
+        var firstRow = (camY + head) / CELL_H;
+        var lastRow = (camY + foot - 1) / CELL_H;
         if (lastRow >= mRows) { lastRow = mRows - 1; }
-        if (shake != 0 || !covered(camX, firstRow, lastRow, camY)) { drawFar(dc, camX, camY, clock); }
+        if (shake != 0 || !covered(camX, firstRow, lastRow, camY, left, right)) { drawFar(dc, camX, camY, clock, left, right); }
         var cells = mCells;
         var chunks = mChunks;
         var xs = mChunkX;
@@ -173,34 +174,36 @@ class Stage {
         for (var row = firstRow; row <= lastRow; row++) {
             var at = row * columns;
             var margin = cutOff(row * CELL_H - camY, CELL_H);
-            var last = (camX + SCREEN_W - 1 - margin) / CELL_W;
+            var from = margin > left ? margin : left;
+            var to = SCREEN_W - margin < right ? SCREEN_W - margin : right;
+            var last = (camX + to - 1) / CELL_W;
             if (last >= columns) { last = columns - 1; }
-            for (var col = (camX + margin) / CELL_W; col <= last; col++) {
+            for (var col = (camX + from) / CELL_W; col <= last; col++) {
                 var c = cells[at + col];
                 if (c >= 0) { dc.drawBitmap(xs[c] - camX, ys[c] - top, chunks[c]); }
             }
             // The next column's faded edge reaches back over the last few pixels of this one.
             if (last + 1 < columns) {
                 var c = cells[at + last + 1];
-                if (c >= 0 && xs[c] - camX < SCREEN_W - margin) { dc.drawBitmap(xs[c] - camX, ys[c] - top, chunks[c]); }
+                if (c >= 0 && xs[c] - camX < to) { dc.drawBitmap(xs[c] - camX, ys[c] - top, chunks[c]); }
             }
         }
     }
 
     // True when solid scenery hides the whole backdrop.
-    private function covered(camX as Number, firstRow as Number, lastRow as Number, camY as Number) as Boolean {
+    private function covered(camX as Number, firstRow as Number, lastRow as Number, camY as Number, left as Number, right as Number) as Boolean {
         var opaque = level.opaque;
         for (var row = firstRow; row <= lastRow; row++) {
             var margin = cutOff(row * CELL_H - camY, CELL_H);
-            var last = row * mColumns + (camX + SCREEN_W - 1 - margin) / CELL_W;
-            for (var cell = row * mColumns + (camX + margin) / CELL_W; cell <= last; cell++) {
+            var last = row * mColumns + (camX + (SCREEN_W - margin < right ? SCREEN_W - margin : right) - 1) / CELL_W;
+            for (var cell = row * mColumns + (camX + (margin > left ? margin : left)) / CELL_W; cell <= last; cell++) {
                 if (opaque[cell] == 0) { return false; }
             }
         }
         return true;
     }
 
-    private function drawFar(dc as Graphics.Dc, camX as Number, camY as Number, clock as Number) as Void {
+    private function drawFar(dc as Graphics.Dc, camX as Number, camY as Number, clock as Number, left as Number, right as Number) as Void {
         var from = level;
         var sky = from.sky as Graphics.BufferedBitmap;
         var drop = from.height - SCREEN_W - camY;
@@ -222,10 +225,10 @@ class Stage {
         if (loop > 0) {
             x = -((camX * from.farParallax / 256 + clock * from.farSpeed / 1000) % loop);
         }
-        for (; x < SCREEN_W; x += loop) {
+        for (; x < right; x += loop) {
             for (var i = 0; i < count; i++) {
                 var at = x + xs[i];
-                if (at < SCREEN_W && at > -200) { dc.drawBitmap(at, y + ys[i], buffers[i]); }
+                if (at < right && at > left - 200) { dc.drawBitmap(at, y + ys[i], buffers[i]); }
             }
             if (loop == 0) { return; }
         }

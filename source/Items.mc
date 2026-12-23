@@ -9,9 +9,10 @@ const ITEM_COFFEE = 6;
 const ITEM_STAR = 7;
 const AT_REST = 9999;
 
+const ITEM_NAMES = ["", "SPREADSHEET!", "LASER POINTER!", "HOT TAKE!", "PUSH NOTIFICATION!", "PACKED LUNCH", "COFFEE", "5 STARS!"];
+
 // Things to pick up. They fall, bounce to a stop on the first floor, and blink before they go.
 class Items {
-    private const NAMES = ["", "SPREADSHEET!", "LASER POINTER!", "HOT TAKE!", "PUSH NOTIFICATION!", "PACKED LUNCH", "COFFEE", "5 STARS!"];
     private const ROUNDS = [0, 24, 16, 90, 10];
 
     private var mWorld as World?;
@@ -94,7 +95,7 @@ class Items {
         } else {
             hero.arm(kind, ROUNDS[kind]);
         }
-        world.hud.popup(NAMES[kind], x, y - 50, world.clock);
+        world.hud.popup(ITEM_NAMES[kind], x, y - 50, world.clock);
     }
 
     function draw(dc as Graphics.Dc, camX as Number, camY as Number) as Void {

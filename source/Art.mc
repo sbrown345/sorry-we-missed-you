@@ -35,6 +35,7 @@ const SHADOW_JUMP = 3;
 const SHADOW_BOSS = 4;
 
 const TURNS = 32;
+const ROUND_PITCH = 14;
 
 typedef Turn as {:transform as Graphics.AffineTransform, :filterMode as Graphics.FilterMode};
 
@@ -174,6 +175,9 @@ class Art {
     // Indexed by the ICON_ constants, in blue and then again in white.
     var icons as Array<Graphics.BufferedBitmap> = [];
 
+    // The hero's health in rounds, for each number of them left.
+    var hearts as Array<Graphics.BufferedBitmap> = [];
+
     var hero as Sprites = new Sprites();
     var heroPalettes as Array<Array<Number>> = [];
     var gags as Figure?;
@@ -300,6 +304,12 @@ class Art {
         white = new Alphabet(all, CHARACTERS, bigs + count, 9, 2);
         rounds.buffers = all.buffers.slice(bigs + count * 2, -2 * ICONS);
         icons = all.buffers.slice(-2 * ICONS, null);
+        var round = rounds.buffers;
+        for (var hp = 0; hp <= HERO_HP; hp++) {
+            var row = Art.clearBuffer((HERO_HP - 1) * ROUND_PITCH + round[0].getWidth(), round[0].getHeight());
+            for (var p = 0; p < HERO_HP; p++) { row.getDc().drawBitmap(p * ROUND_PITCH, 0, round[p < hp ? 1 : 0]); }
+            hearts.add(row);
+        }
     }
 
     function soloPalettes(book as Book) as Array<Array<Number>> {

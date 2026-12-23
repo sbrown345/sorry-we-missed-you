@@ -43,6 +43,8 @@ const HOT_TAKE = 3;
 const PUSH_NOTIFICATION = 4;
 const WEAPONS = 5;
 
+const FALL_WORDS = "MIND THE GAP";
+
 const RIDE_TOP = 150;
 const RIDE_FOOT = 344;
 
@@ -291,7 +293,7 @@ class Hero {
         mSafeMs = 0;
         world.lookBack(x >> 4, y >> 4);
         hurt();
-        world.hud.popup("MIND THE GAP", x >> 4, (y >> 4) - 110, world.clock);
+        world.hud.popup(FALL_WORDS, x >> 4, (y >> 4) - 110, world.clock);
     }
 
     function hurt() as Void {

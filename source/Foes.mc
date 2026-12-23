@@ -75,6 +75,21 @@ class Foes {
         return id % 3 == 0;
     }
 
+    // What pops up over one of these, for the Hud to have ready.
+    static function phrases(kind as Number) as Array<String> {
+        switch (kind) {
+            case INTERN: return ["+500"];
+            case TOILET: return ["OCCUPIED!"];
+            case SELFIE: return ["0 LIKES"];
+            case DECKCHAIR: return ["LEAVE DENIED"];
+            case VACUUM: return ["MEOW.", "GOOD CAT"];
+            case GOOSE: return ["HONK!"];
+            case CABIN: return ["DO YOU MIND?", "OCCUPIED!"];
+            case COW: return ["MOO."];
+        }
+        return [];
+    }
+
     function census() as String {
         var out = "";
         for (var i = 0; i < count; i++) { if (mKind[i] <= COURIER) { out += " " + mKind[i] + ":" + mState[i] + "@" + (mX[i] >> 4) + "," + (mY[i] >> 4); } }
@@ -651,7 +666,7 @@ class Foes {
         return GAG_MONKEY;
     }
 
-    function draw(dc as Graphics.Dc, camX as Number, camY as Number) as Void {
+    function draw(dc as Graphics.Dc, camX as Number, camY as Number, left as Number, right as Number, head as Number, foot as Number) as Void {
         var world = mWorld as World;
         var side = world.stage.side;
         var level = world.level;
@@ -671,10 +686,15 @@ class Foes {
         var flashes = mFlash;
         var turn = world.turn;
         var n = count;
+        // A figure reaches this far from its feet.
+        left -= 60;
+        right += 60;
+        head -= 60;
+        foot += 120;
         for (var i = 0; i < n; i++) {
             var x = (xs[i] >> 4) - camX;
             var y = (ys[i] >> 4) - camY;
-            if (x < -60 || x > SCREEN_W + 60 || y < -60 || y > SCREEN_W + 120) { continue; }
+            if (x < left || x > right || y < head || y > foot) { continue; }
             var kind = kinds[i];
             var state = states[i];
             var clock = clocks[i];
