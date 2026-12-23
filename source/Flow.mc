@@ -24,6 +24,7 @@ const ATTRACT_MS = 24000;
 const DEMO_MS = 60000;
 const TITLE_Y = 48;
 const TITLE_LINE = 51;
+const SUBTITLE_Y = 366;
 const FADE_MS = 260;
 const NO_LEVEL = -1;
 const BRIEF_LEAST_MS = 1800;
@@ -43,6 +44,7 @@ class Flow {
 
     private var mHead as Array<Words> = [];
     private var mMasthead as Array<Words> = [];
+    private var mSubtitle as Words?;
     private var mText as Paragraph?;
     private var mHint as Words?;
     private var mChoices as Array<Words> = [];
@@ -251,6 +253,7 @@ class Flow {
         closeWorld();
         enter(SCREEN_TITLE, Rez.Drawables.Title, false);
         mHead = masthead();
+        mSubtitle = subtitle();
         mHint = blue("PRESS START");
         sound.music(MUSIC_TITLE);
     }
@@ -728,6 +731,10 @@ class Flow {
         return [big("SORRY WE"), big("MISSED YOU")];
     }
 
+    private function subtitle() as Words {
+        return white("HE WAS IN ALL DAY");
+    }
+
     private function stack(dc as Graphics.Dc, lines as Array<Words>) as Void {
         for (var i = 0; i < lines.size(); i++) { lines[i].centre(dc, TITLE_Y + i * TITLE_LINE); }
     }
@@ -735,7 +742,10 @@ class Flow {
     private function boot(dc as Graphics.Dc) as Void {
         if (mPicture == null) { mPicture = Application.loadResource(Rez.Drawables.Title) as WatchUi.BitmapResource; }
         dc.drawBitmap(0, 0, mPicture as WatchUi.BitmapResource);
-        if (mStep > 0) { stack(dc, masthead()); }
+        if (mStep > 0) {
+            stack(dc, masthead());
+            subtitle().centre(dc, SUBTITLE_Y);
+        }
         dc.setColor(0x030C22, Graphics.COLOR_TRANSPARENT);
         dc.fillRectangle(100, 316, 266, 46);
         conveyor(dc, 330, mStep * 1000 / Art.STEPS);
@@ -757,6 +767,7 @@ class Flow {
         if (screen == SCREEN_TITLE) {
             mHead[0].drop(dc, TITLE_Y, mMs);
             mHead[1].drop(dc, TITLE_Y + TITLE_LINE, mMs - 320);
+            (mSubtitle as Words).drop(dc, SUBTITLE_Y, mMs - 900);
             if (mMs > 1900 && (mMs >> 9 & 1) == 0) { (mHint as Words).centre(dc, 396); }
             if (mMs > ATTRACT_MS) { startDemo(false); }
         } else if (screen == SCREEN_MENU) {
