@@ -1,5 +1,6 @@
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Math;
 
 const MAX_FOES = 26;
 
@@ -34,6 +35,7 @@ class Foes {
     var aimX as Number = 0;
     var aimY as Number = 0;
     var aimMs as Number = 0;
+    private const HOP_CLEAR_PX = 36;
 
     private const HP = [2, 9, 8, 4, 6, 1, 3, 3, 3, 1, 3, 2, 2, 1, 1, 6, 7, 1, 4];
     private const POINTS = [10, 50, 40, 30, 40, 20, 30, 10, 10, 0, 100, 60, 60, 0, 50, 150, 100, 0, 80];
@@ -484,7 +486,7 @@ class Foes {
                 way = -way;
                 mWay[i] = way;
             }
-            if (far < 120 && far > 70 && gap * way < 0) {
+            if (far < 120 && far > 70 && gap * way < 0 && level.groundAt(x + way * 16) >= row - 24) {
                 leap(i, -290);
                 world.sound.play(SOUND_BARK);
                 return;
@@ -500,8 +502,9 @@ class Foes {
             }
         }
         var next = x + way * 16;
-        if (level.groundAt(next) < row - 24) {
-            hop(i, kind, -430);
+        var wall = row - level.groundAt(next);
+        if (wall > 24) {
+            hop(i, kind, -Math.sqrt(2 * GRAVITY * (wall + HOP_CLEAR_PX)).toNumber());
             return;
         }
         var floor = level.surface(next, row - 24);
