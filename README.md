@@ -95,7 +95,7 @@ The sprites and story pictures were generated with Codex, then baked into materi
 
 ## Build
 
-The game is built, run and timed with [monkeyjump](https://github.com/sbrown345/monkeyjump)'s `mj`. It needs commit `24214f6` or later, for the `keys` in `web.json`.
+The game is built, run and timed with [monkeyjump](https://github.com/sbrown345/monkeyjump)'s `mj`. It needs commit `6b0f173` or later, for the `keys` in `web.json`.
 
 ```sh
 mj build . --release
