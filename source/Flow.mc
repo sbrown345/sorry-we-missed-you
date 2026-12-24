@@ -233,7 +233,6 @@ class Flow {
         for (var i = 0; i < 3; i++) {
             var mark = Graphics.createBufferedBitmap({:width => wide[i], :height => tall[i], :palette => [Graphics.COLOR_TRANSPARENT, colours[i]]}).get() as Graphics.BufferedBitmap;
             var dc = mark.getDc();
-            dc.setAntiAlias(false);
             dc.setColor(colours[i], Graphics.COLOR_TRANSPARENT);
             dc.setPenWidth(5);
             dc.drawArc(SCREEN_W / 2 - mMarkX[i], SCREEN_W / 2 - mMarkY[i], SCREEN_W / 2 - 2, Graphics.ARC_COUNTER_CLOCKWISE, degrees[i] - 16, degrees[i] + 16);
