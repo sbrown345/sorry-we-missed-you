@@ -111,6 +111,8 @@ To make the browser version, which `web.json` describes:
 mj web . out/play.html --build --release
 ```
 
+To see how the game works while you play, run `mj web . out/debug.html --build --debug` and open DevTools. Its Mission, Taps, Enemies and Light tabs show the whole level, what a tap on each part of the screen would do, who shoots next, and how a blast lights the walls.
+
 ## Credits
 
 The music and most of the sounds are synthesised by the scripts in `art/`. The meow is [a real cat](https://opengameart.org/content/meow), recorded by IgnasD (CC0). The code is under the [MIT licence](LICENSE).

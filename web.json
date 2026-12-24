@@ -19,6 +19,7 @@
     "back": "art/web/pause.png"
   },
   "cursor": "art/web/aim.svg",
+  "devtools": "devtools.js",
   "background": "#030c22",
   "accent": "#268cff",
   "keys": {
