@@ -30,29 +30,29 @@ Free the interns. Spare the cat.
 
 ## Play
 
-<img src="assets/controls.webp" align="right" width="240" alt="The Controls screen: jump at the top, run at the sides, duck at the bottom, and the five buttons round the edge.">
+<img src="assets/controls.webp" align="right" width="240" alt="The Controls screen: guns round the top and sides, a grenade in each bottom corner, Dash ducking at the bottom, and the SWAP and PAUSE buttons.">
 
-Your thumb on the screen moves Dash and the buttons shoot.
+Dash runs and jumps by himself. You tap where you want him to shoot.
 
 | Control | Action |
 | --- | --- |
-| Hold the left or right side | Run |
-| Tap the top | Hop. Hold for a full jump, tap again in the air for a second |
-| Hold a top corner | Jump that way |
-| Hold the bottom | Duck. He can still fire |
-| UP | Fire at the nearest target ahead. Hold to keep firing |
+| Tap the screen | Shoot there. Hold to keep firing |
+| Tap a bottom corner | Throw a grenade that way |
+| Tap the bottom | Dodge: he ducks under a high shot and hops over a low one |
+| UP | Shoot straight ahead. Hold to keep firing |
 | DOWN | Grenade |
 | START | Swap weapon |
 | BACK | Pause |
 
-In a browser, W A S D is the thumb, J fires, K throws a grenade and L swaps weapon.
+In a browser, click where you want him to shoot. Or use the keys: W, A and D shoot up, left and right, and two together shoot halfway between. S dodges, J shoots ahead, K throws a grenade and L swaps weapon.
 
-- A soldier who stands shoots high, so duck. One who kneels shoots low, so jump.
-- Your first game starts with a short lesson, and **Controls** in the pause menu shows them all again.
+- The first mission points out when to shoot, dodge and throw. **How to play** in the menu and **Controls** in the pause menu show the controls.
+- An enemy near the bottom of the screen can still be shot: tap right on him.
+- Tap, don't slide. A sliding finger slows the watch down.
 - Dash has six parcels of health and three lives. Falling down a hole costs a parcel.
 - The rifle never runs out. The other weapons are picked up along the way: a spreadsheet (spread gun), a laser pointer, a hot take (flamethrower) and push notifications (rockets).
 - Quick kills raise a multiplier, up to 8.
-- On the stolen drone, the top of the screen climbs and the bottom dives.
+- On the stolen drone, a tap on the bottom switches between flying high and flying low.
 - **Replays** plays back your last run of each level. Leave the title alone and the game plays itself.
 
 ## How the graphics work
@@ -95,7 +95,7 @@ The sprites and story pictures were generated with Codex, then baked into materi
 
 ## Build
 
-The game is built, run and timed with [monkeyjump](https://github.com/sbrown345/monkeyjump)'s `mj`. It needs commit `6b0f173` or later, for the `keys` in `web.json`.
+The game is built, run and timed with [monkeyjump](https://github.com/sbrown345/monkeyjump)'s `mj`. It needs commit `a0c8d78` or later, for the `highlight` in `web.json`.
 
 ```sh
 mj build . --release
