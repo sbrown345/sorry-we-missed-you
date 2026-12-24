@@ -6,7 +6,7 @@ const TAPE_MOST = 12;
 const TAPE_LOW_FOLLOWS = 0x40;
 const TAPE_HIGH_FOLLOWS = 0x80;
 // Goes up when the rules change, because an older tape would play a different game.
-const TAPE_RULES = 6;
+const TAPE_RULES = 7;
 
 // A played level as the game's own inputs: one byte for a frame's milliseconds, and one or two more when
 // the buttons or the finger changed. The rules use nothing else, so playing it back is playing the level again.

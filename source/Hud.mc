@@ -8,6 +8,11 @@ const GEAR_W = 110;
 const GEAR_H = 34;
 const TITLE_TOP = 104;
 const START_TITLE_MS = 2600;
+const BAR_Y = 72;
+const NAME_Y = 84;
+const NAME_MS = 2400;
+const SPEAKER_Y = 98;
+const CAPTION_Y = 122;
 
 // Score, health and words over the game. Each part is painted into a buffer when it changes, and
 // there are two of each because the GPU may still be reading the last one.
@@ -33,6 +38,7 @@ class Hud {
     private var mCaptionMs as Number = 0;
     private var mTitleMs as Number = 0;
     private var mBossName as Words;
+    private var mNameMs as Number = NAME_MS;
 
     private var mPhrases as Dictionary<String, Words> = {};
     private var mPopups as Number = 0;
@@ -103,12 +109,34 @@ class Hud {
         }
     }
 
-    function drawPopups(dc as Graphics.Dc, camX as Number, camY as Number, clock as Number) as Void {
+    private function speaking(world as World) as Boolean {
+        return mCaptionMs > 0 && mTitleMs >= START_TITLE_MS && world.state == PLAYING;
+    }
+
+    // One row of words at a time: a boss's name waits until M.U.M. has finished.
+    private function naming(world as World) as Boolean {
+        var boss = world.boss;
+        return mNameMs > 0 && boss != null && boss.state <= BOSS_FIGHTS && !speaking(world);
+    }
+
+    // The highest row a popup can use without covering the words at the top.
+    private function popupTop(world as World) as Number {
+        if (speaking(world)) { return CAPTION_Y + (mCaption as Paragraph).height(); }
+        return naming(world) ? NAME_Y + 24 : BAR_Y + 10;
+    }
+
+    function drawPopups(dc as Graphics.Dc, world as World, camX as Number, camY as Number, clock as Number) as Void {
         while (mPopups > 0 && clock - mPopupBorn[0] > POPUP_MS) { dropPopup(); }
+        if (mPopups == 0) { return; }
+        var top = popupTop(world);
         for (var i = 0; i < mPopups; i++) {
             var words = mPopupWords[i] as Words;
             var x = mPopupX[i] - camX - words.width / 2;
             var y = mPopupY[i] - camY - (clock - mPopupBorn[i]) / 28;
+            if (y < top) {
+                y = top;
+                top += 20;
+            }
             var radius = SCREEN_W / 2;
             var off = y + 10 - radius;
             var edge = off.abs() < radius ? radius + 8 - Math.sqrt(radius * radius - off * off).toNumber() : radius;
@@ -136,10 +164,14 @@ class Hud {
             paintGear(mGear[mGearAt].getDc(), hero);
         }
         dc.drawBitmap((SCREEN_W - GEAR_W) / 2, 418, mGear[mGearAt]);
-        if (mCaptionMs > 0 && mTitleMs >= START_TITLE_MS) {
+        if (naming(world)) {
+            mNameMs -= ms;
+            if ((world.clock >> 8 & 3) != 0) { mBossName.centre(dc, NAME_Y); }
+        }
+        if (speaking(world)) {
             mCaptionMs -= ms;
-            mSpeaker.centre(dc, 98);
-            (mCaption as Paragraph).draw(dc, 122, 99);
+            mSpeaker.centre(dc, SPEAKER_Y);
+            (mCaption as Paragraph).draw(dc, CAPTION_Y, 99);
         }
         if (mBaking) { mBaking = mCaptions[mSaid].bakeMore() || mSaid + 1 < mCaptions.size() && mCaptions[mSaid + 1].bakeMore(); }
         mTitleMs += ms;
@@ -149,11 +181,10 @@ class Hud {
         var boss = world.boss;
         if (boss != null && boss.fights()) {
             dc.setColor(0x071738, Graphics.COLOR_TRANSPARENT);
-            dc.fillRectangle(133, 72, 200, 7);
+            dc.fillRectangle(133, BAR_Y, 200, 7);
             dc.setColor(0x60D2FF, Graphics.COLOR_TRANSPARENT);
-            dc.fillRectangle(133, 72, 200 * boss.hp / boss.full, 7);
+            dc.fillRectangle(133, BAR_Y, 200 * boss.hp / boss.full, 7);
         }
-        if (boss != null && boss.state == BOSS_ARRIVES && (world.clock >> 8 & 3) != 0) { mBossName.centre(dc, 72); }
     }
 
     private function stack(dc as Graphics.Dc, lines as Array<Words>, ms as Number) as Void {

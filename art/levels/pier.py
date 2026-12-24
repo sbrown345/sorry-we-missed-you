@@ -177,7 +177,7 @@ def citadel():
             for i in range(6):
                 ball((x0 + 0.2 + i * 0.43, 2.18, z), 0.06, "steel")
     box(64.0, 70.2, 2.1, 2.7, 4.35, 4.75, "hazard", 0.04)
-    sign("NO PARCELS. NO EXCEPTIONS.", 65.0, 2.0, 5.3, 0.22, "dark", "lamp")
+    sign("NO PARCELS. NO EXCEPTIONS.", 65.0, 2.0, 2.55, 0.22, "dark", "lamp")
     for x in (64.9, 69.3):
         ball((x, 2.0, 5.05), 0.16, "lamp")
         spot((x, 1.8, 5.0), (x + (1.2 if x < 67 else -1.2), 0.2, 0), 0x6eadff, 1500, 60)

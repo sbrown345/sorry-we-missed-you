@@ -97,4 +97,4 @@ blender --factory-startup out/raw/pier.blend --python art/figures/window.py -- b
 uv run art/figures/sheets.py models train.png temple.png tower.png cloud.png
 ```
 
-`frame.png` comes from [mj's DevTools](https://github.com/sbrown345/monkeyjump#play-an-app-in-a-browser-mj-web). Export the page with `--debug`, pause on a frame and open **Layers**, then **Every draw**. Such a page holds the source code, so don't publish it.
+`frame.png` comes from [mj's DevTools](https://github.com/sbrown345/monkeyjump/blob/main/docs/web.md). Export the page with `--debug`, pause on a frame and open **Layers**, then **Every draw**. Such a page holds the source code, so don't publish it.

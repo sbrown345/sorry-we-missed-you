@@ -35,6 +35,7 @@ const POPUP_MS = 1100;
 const CAPTION_MS = 4200;
 const WEATHER = 13;
 const ZOOM_NEAR = 640;
+const LENS_MARGIN = 16;
 const ZOOM_HOLD_MS = 900;
 const ZOOM_OUT_MS = 1100;
 const GATE_MOST_MS = 22000;
@@ -203,6 +204,10 @@ class World {
         return 256 + (stateMs >= 900 ? 220 : ease(220, stateMs, 900));
     }
 
+    private function onScreen(at as Number) as Number {
+        return at < 0 ? 0 : at > SCREEN_W ? SCREEN_W : at;
+    }
+
     private function ease(whole as Number, at as Number, over as Number) as Number {
         var t = at * 256 / over;
         return whole * (t * t * (768 - 2 * t) >> 8) >> 16;
@@ -224,14 +229,15 @@ class World {
         var top = SCREEN_W / 2 + 60 - fy * near / 256;
         left = left < least ? least : left > 0 ? 0 : left;
         top = top < least ? least : top > 0 ? 0 : top;
-        // What will show, and a few pixels more for the shake.
-        var x0 = -left * 256 / near - 12;
-        var y0 = -top * 256 / near - 12;
-        var span = SCREEN_W * 256 / near + 24;
+        // What will show. A piece of level moves 5 pixels in a shake, and shows through the next one's faded edge for 8.
+        var x0 = onScreen(-left * 256 / near - LENS_MARGIN);
+        var x1 = onScreen((SCREEN_W - left) * 256 / near + LENS_MARGIN);
+        var y0 = onScreen(-top * 256 / near - LENS_MARGIN);
+        var y1 = onScreen((SCREEN_W - top) * 256 / near + LENS_MARGIN);
         var into = lens.getDc();
         into.setAntiAlias(false);
-        stage.draw(into, x, y, mShake, clock, x0, x0 + span, y0, y0 + span);
-        draw(into, x, y - mShake, x0, x0 + span, y0, y0 + span);
+        stage.draw(into, x, y, mShake, clock, x0, x1, y0, y1);
+        draw(into, x, y - mShake, x0, x1, y0, y1);
         mLook.setMatrix([scale, 0.0, left.toFloat(), 0.0, scale, top.toFloat()]);
         dc.drawBitmap2(0, 0, lens, {:transform => mLook, :filterMode => Graphics.FILTER_MODE_POINT});
     }
@@ -440,7 +446,7 @@ class World {
             mFlashMs -= 30;
             dc.fillRectangle(0, 0, SCREEN_W, SCREEN_W);
         }
-        hud.drawPopups(dc, x, y, clock);
+        hud.drawPopups(dc, self, x, y, clock);
     }
 
     private function rain(dc as Graphics.Dc, x as Number, y as Number) as Void {
