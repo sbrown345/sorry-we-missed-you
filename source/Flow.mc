@@ -55,7 +55,7 @@ class Flow {
 
     private var mPages as Array<Array> = [];
     private var mPage as Number = 0;
-    private var mAfterStory as Method() as Void = method(:showTitle);
+    private var mAfterStory as Symbol = :showTitle;
 
     private var mLevel as Level?;
     private var mPlaying as Number = 0;
@@ -216,7 +216,7 @@ class Flow {
 
     private function back() as Void {
         if (paused) { unpause(); }
-        else if (screen == SCREEN_STORY) { mAfterStory.invoke(); }
+        else if (screen == SCREEN_STORY) { method(mAfterStory).invoke(); }
         else if (screen == SCREEN_MENU && mHead.size() > 0) { showMenu(); }
         else if (screen == SCREEN_MENU) { showTitle(); }
         else if (screen == SCREEN_SCORES) { showMenu(); }
@@ -314,7 +314,7 @@ class Flow {
         if (mAfterHelp == NO_LEVEL) { showMenu(); } else { startGame(mAfterHelp); }
     }
 
-    private function showStory(pages as Array<Array>, then as Method() as Void) as Void {
+    private function showStory(pages as Array<Array>, then as Symbol) as Void {
         closeWorld();
         mPages = pages;
         mPage = -1;
@@ -333,7 +333,7 @@ class Flow {
         }
         mPage++;
         if (mPage >= mPages.size()) {
-            mAfterStory.invoke();
+            method(mAfterStory).invoke();
             return;
         }
         enter(SCREEN_STORY, mPages[mPage][0] as ResourceId, false);
@@ -345,7 +345,7 @@ class Flow {
             [Rez.Drawables.Story1, "DAY OFF. ONE PARCEL DUE. SGT. DASH FLINT WAITS."],
             [Rez.Drawables.Story2, "'SORRY WE MISSED YOU.' DASH WAS RIGHT THERE."],
             [Rez.Drawables.Story3, "M.U.M. RUNS IT ALL NOW. PEOPLE SLOW HER DOWN."],
-            [Rez.Drawables.Story4, "SO DASH WENT TO COLLECT IT IN PERSON."]], method(:startFirst));
+            [Rez.Drawables.Story4, "SO DASH WENT TO COLLECT IT IN PERSON."]], :startFirst);
     }
 
     function startFirst() as Void {
@@ -575,7 +575,7 @@ class Flow {
         if (!won) {
             closeWorld();
             mPlaying = -1;
-            showStory([[Rez.Drawables.Gameover, "NOT DELIVERED. A CARD HAS BEEN LEFT."]], method(:showEntry));
+            showStory([[Rez.Drawables.Gameover, "NOT DELIVERED. A CARD HAS BEEN LEFT."]], :showEntry);
             return;
         }
         Scores.unlock(mPlaying + 1);
@@ -629,7 +629,7 @@ class Flow {
         }
         showStory([
             [Rez.Drawables.Ending1, "M.U.M. WAS TURNED OFF. NOBODY ASKED TWICE."],
-            [Rez.Drawables.Ending2, "INSIDE THE BOX: A BOX. INSIDE THAT: A DUCK. BEST DAY EVER."]], method(:showEntry));
+            [Rez.Drawables.Ending2, "INSIDE THE BOX: A BOX. INSIDE THAT: A DUCK. BEST DAY EVER."]], :showEntry);
     }
 
     function showEntry() as Void {
