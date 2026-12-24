@@ -48,6 +48,7 @@ In a browser, click where you want him to shoot. Or use the keys: W, A and D sho
 
 - The first mission points out when to shoot, dodge and throw. **How to play** in the menu and **Controls** in the pause menu show the controls.
 - An enemy near the bottom of the screen can still be shot: tap right on him.
+- The title, menus, story and results take taps too, so you never need a button.
 - Tap, don't slide. A sliding finger slows the watch down.
 - Dash has six parcels of health and three lives. Falling down a hole costs a parcel.
 - The rifle never runs out. The other weapons are picked up along the way: a spreadsheet (spread gun), a laser pointer, a hot take (flamethrower) and push notifications (rockets).

@@ -61,7 +61,7 @@ class Hud {
         for (var i = 0; i < mLines.size(); i++) { mCaptions.add(new Paragraph(art.white as Alphabet, mLines[i], 23, 0)); }
         while (mCaptions[0].bakeMore()) {}
         addPhrases(ITEM_NAMES);
-        addPhrases([FALL_WORDS]);
+        addPhrases([FALL_WORDS, KNOCKED_OUT]);
         for (var i = 0; i < level.cast.size(); i++) { addPhrases(Foes.phrases(level.cast[i])); }
     }
 

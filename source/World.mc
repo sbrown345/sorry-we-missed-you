@@ -396,7 +396,11 @@ class World {
         fx.boom(x, y, big);
         shake(big ? 260 : 100);
         sound.play(SOUND_BOOM);
-        if (!big) { return; }
+        if (big) { shove(x, y); }
+    }
+
+    // What a big explosion does to whoever is near it.
+    function shove(x as Number, y as Number) as Void {
         mFreezeMs = 24;
         foes.blast(x, y, 88, 6);
         var b = boss;

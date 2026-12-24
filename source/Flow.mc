@@ -26,6 +26,7 @@ const TITLE_Y = 48;
 const TITLE_LINE = 51;
 const SUBTITLE_Y = 366;
 const FADE_MS = 260;
+const POKE_AFTER_MS = 400;
 const NO_LEVEL = -1;
 const BRIEF_LEAST_MS = 1800;
 const BRIEF_COPIES = 24;
@@ -76,6 +77,8 @@ class Flow {
     private var mBits as Number = 0;
     private var mTouch as Number = 0;
     private var mZone as Number = NO_ZONE;
+    private var mPoking as Boolean = false;
+    private var mListTop as Number = 0;
     private var mFlare as Number = NO_ZONE;
     private var mFlareMs as Number = 0;
     private var mMarks as Array<Graphics.BufferedBitmap> = [];
@@ -156,6 +159,11 @@ class Flow {
         if (landed || lifted) { thumb.onFoe = landed && now != null && now.foes.under(thumb.x + now.camX, thumb.y + now.camY); }
         mTouch = thumb.job() == ZONE_SHOOTS ? HELD_FIRE : 0;
         if (lifted && screen == SCREEN_ENTRY) { askName(); }
+        if (screen != SCREEN_PLAY || paused) {
+            if (landed) { mPoking = true; }
+            else if (lifted && mPoking) { poke(); }
+        }
+        if (lifted) { mPoking = false; }
         if (!landed || screen != SCREEN_PLAY || paused || now == null) { return; }
         if (mBy == BY_PILOT) { showTitle(); }
         if (mBy != BY_PLAYER) { return; }
@@ -166,6 +174,24 @@ class Flow {
         else { mBits = mBits & ~TOWARD | (job == ZONE_SHOOTS ? TAP_FIRE : TAP_BOMB) | pointed(now); }
         var hint = now.cue;
         if (hint != null) { hint.did(job); }
+    }
+
+    // A tap anywhere but in play. It only counts when the finger landed there too, and not at once, because someone
+    // still shooting when a mission ends would skip what comes next.
+    private function poke() as Void {
+        if (mReminding) {
+            mReminding = false;
+        } else if (!paused && mMs < POKE_AFTER_MS) {
+            return;
+        } else if (screen == SCREEN_TITLE || screen == SCREEN_STORY || screen == SCREEN_SCORES || screen == SCREEN_TALLY) {
+            select();
+        } else if (paused || screen == SCREEN_MENU) {
+            var row = thumb.y < mListTop ? -1 : (thumb.y - mListTop) / CELL_PX;
+            if (row < 0 || row >= mChoiceIds.size()) { return; }
+            mChoice = row;
+            sound.play(SOUND_SELECT);
+            choose(mChoiceIds[row]);
+        }
     }
 
     private function pointed(now as World) as Number {
@@ -327,7 +353,7 @@ class Flow {
         enter(SCREEN_TITLE, Rez.Drawables.Title, false);
         mHead = masthead();
         mSubtitle = subtitle();
-        mHint = blue("PRESS START");
+        mHint = blue("TAP TO START");
         sound.music(MUSIC_TITLE);
     }
 
@@ -566,7 +592,7 @@ class Flow {
                 return;
             }
             mHead[0].centre(dc, 90);
-            iconList(dc, 190);
+            iconList(dc, 5);
             return;
         }
         var tape = mTape;
@@ -692,7 +718,7 @@ class Flow {
             mRows[i][0].draw(dc, inset, y);
             mRows[i][1].draw(dc, SCREEN_W - inset - mRows[i][1].width, y);
         }
-        if (mMs > 4000 && (mMs >> 9 & 1) == 0) { blue("START").centre(dc, 372); }
+        if (mMs > 4000 && (mMs >> 9 & 1) == 0) { blue("TAP TO GO ON").centre(dc, 372); }
     }
 
     private function afterTally() as Void {
@@ -852,10 +878,10 @@ class Flow {
         } else if (screen == SCREEN_MENU) {
             if (mHead.size() > 0) {
                 mHead[0].centre(dc, 84);
-                list(dc, 136);
+                list(dc, 3);
             } else {
                 stack(dc, mMasthead);
-                list(dc, TITLE_Y + 2 * TITLE_LINE + 8);
+                list(dc, 4);
             }
         } else if (screen == SCREEN_STORY) {
             var text = mText as Paragraph;
@@ -871,10 +897,11 @@ class Flow {
         }
     }
 
-    private function list(dc as Graphics.Dc, top as Number) as Void {
-        var pitch = mChoices.size() > 6 ? 35 : 41;
+    // Each choice sits in the middle of a row of touch zones, which is as finely as a finger is placed.
+    private function list(dc as Graphics.Dc, zoneRow as Number) as Void {
+        mListTop = zoneRow * CELL_PX;
         for (var i = 0; i < mChoices.size(); i++) {
-            var y = top + i * pitch;
+            var y = mListTop + i * CELL_PX + 10;
             if (i != mChoice) {
                 mChoices[i].centre(dc, y);
                 continue;
@@ -889,14 +916,15 @@ class Flow {
     }
 
     // A column of icons with their words lined up beside it.
-    private function iconList(dc as Graphics.Dc, top as Number) as Void {
+    private function iconList(dc as Graphics.Dc, zoneRow as Number) as Void {
+        mListTop = zoneRow * CELL_PX;
         var widest = 0;
         for (var i = 0; i < mChoices.size(); i++) {
             if (mChoices[i].width > widest) { widest = mChoices[i].width; }
         }
         var x = (SCREEN_W - widest - 44) / 2;
         for (var i = 0; i < mChoices.size(); i++) {
-            var y = top + i * 41;
+            var y = mListTop + i * CELL_PX + 9;
             var lit = i == mChoice;
             icon(dc, mChoiceIcons[i], lit, x + 14, y + 11);
             (lit ? mChoicesLit : mChoices)[i].draw(dc, x + 44, y);

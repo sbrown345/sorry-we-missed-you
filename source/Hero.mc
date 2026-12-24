@@ -46,6 +46,7 @@ const PUSH_NOTIFICATION = 4;
 const WEAPONS = 5;
 
 const FALL_WORDS = "MIND THE GAP";
+const KNOCKED_OUT = "KNOCKED OUT!";
 
 const RIDE_TOP = 150;
 const RIDE_FOOT = 344;
@@ -352,7 +353,12 @@ class Hero {
             hp = 0;
             mDownMs = 1600;
             lives--;
-            world.explode((x >> 4) + 10, (y >> 4) - 30, true);
+            var px = x >> 4;
+            var py = y >> 4;
+            for (var i = -2; i <= 2; i++) { world.fx.puff(px + i * 18, py - 20, i * 40, -30); }
+            world.hud.popup(KNOCKED_OUT, px, py - 100, world.clock);
+            world.shake(260);
+            world.shove(px + 10, py - 30);
         }
     }
 
@@ -503,7 +509,7 @@ class Hero {
             mGapMs = 62;
             world.sound.play(SOUND_FLAME);
         } else {
-            shots.add(HOMING, mx, my, dx * 330 / far, dy * 330 / far - 60, 1500, target, 0);
+            shots.add(HOMING, mx, my, dx * 330 / far, dy * 330 / far - (target == NO_TARGET ? 0 : 60), 1500, target, 0);
             mGapMs = 460;
             world.sound.play(SOUND_ROCKET);
         }

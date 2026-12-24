@@ -185,7 +185,7 @@ class Shots {
         var foes = world.foes;
         var b = world.boss;
         var tx = x + mVx[i];
-        var ty = y;
+        var ty = y + mVy[i];
         if (mTarget[i] == BOSS_TARGET && b != null) {
             tx = b.aimX();
             ty = b.aimY();

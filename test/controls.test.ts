@@ -233,3 +233,79 @@ test("CONTROLS in the pause menu shows the controls, and any button goes back to
   press("back");
   expect(g.get("paused")).toBe(false);
 });
+
+test("taps alone go from the title through the menu and the story into the first mission", () => {
+  const s = new Session(prg, { logFile: false }).start();
+  const screen = () => Number(resolvePath(s.sim, "view.flow.screen"));
+  s.run("wait 6s; tap 233 405; wait 700ms");
+  expect(screen()).toBe(MENU);
+  s.run("tap 233 175; wait 700ms");
+  expect(screen()).not.toBe(MENU);
+  for (let i = 0; i < 8; i++) s.run("tap 233 300; wait 700ms");
+  s.run("until view.flow.screen == 5 20s");
+  expect(screen()).toBe(PLAYING);
+  expect(s.sim.crash).toBeNull();
+});
+
+test("a tap picks the row it lands on, in the menu and when paused", () => {
+  const s = new Session(prg, { logFile: false }).start();
+  const get = (path: string) => resolvePath(s.sim, `view.flow.${path}`);
+  s.run("wait 4s; press enter; wait 600ms");
+  const music = get("sound.musicOn");
+  s.run("tap 233 370; wait 200ms");
+  expect(get("sound.musicOn")).toBe(!music);
+  s.run("tap 233 331; wait 200ms");
+  expect(get("mReminding")).toBe(true);
+  s.run("tap 233 233; wait 200ms");
+  expect(get("mReminding")).toBe(false);
+
+  const g = play();
+  const lift = g.key("back");
+  g.wait(60);
+  lift();
+  const finger = g.finger([233, 214]);
+  g.wait(60);
+  expect(g.get("paused")).toBe(true);
+  finger.lift();
+  g.wait(60);
+  expect(g.get("paused")).toBe(false);
+});
+
+test("a finger that was shooting when the game was paused doesn't pick a row as it lifts", () => {
+  const g = play(), finger = g.finger([233, 214]);
+  g.wait(60);
+  const lift = g.key("back");
+  g.wait(60);
+  lift();
+  finger.lift();
+  g.wait(60);
+  expect(g.get("paused")).toBe(true);
+});
+
+test("a rocket with nothing to chase flies the way he was told to point it", () => {
+  const HOMING = 5;
+  for (const [spot, across, up] of [[[134, 40], 0, 1], [[330, 40], 1, 1], [[430, 250], 1, 0]] as const) {
+    const g = play();
+    g.call("world.hero.arm", "4, 10");
+    const finger = g.finger([...spot]);
+    g.wait(60);
+    finger.lift();
+    g.wait(240);
+    const kinds = g.get("world.shots.mKind") as any, at = (kinds.a ?? kinds).map(Number).indexOf(HOMING);
+    expect(at).toBeGreaterThanOrEqual(0);
+    const [vx, vy] = g.speeds()[at]!;
+    expect(vx > 100).toBe(across > 0);
+    expect(-vy > 100).toBe(up > 0);
+  }
+});
+
+test("being knocked out isn't drawn as an explosion", () => {
+  const g = play();
+  g.set("world.hero.hp", 1);
+  g.set("world.hero.mSafeMs", 0);
+  const booms = Number(g.get("world.fx.mBooms"));
+  g.call("world.hero.hurt", "");
+  g.wait(60);
+  expect(Number(g.get("world.hero.lives"))).toBe(2);
+  expect(Number(g.get("world.fx.mBooms"))).toBeLessThanOrEqual(booms);
+});
