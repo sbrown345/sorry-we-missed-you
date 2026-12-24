@@ -299,6 +299,22 @@ test("a rocket with nothing to chase flies the way he was told to point it", () 
   }
 });
 
+test("a rocket fired under a ledge or beside a crate doesn't go off in his face", () => {
+  const HOMING = 5, UNDER_A_LEDGE = [960, 1000, 1040, 1680, 1720];
+  for (const x of UNDER_A_LEDGE) {
+    const g = play();
+    g.set("world.camX", x - 150);
+    g.set("world.hero.x", x * RISE_PER_PX);
+    g.call("world.hero.arm", "4, 10");
+    const finger = g.finger([430, 233]);
+    g.wait(60);
+    finger.lift();
+    g.wait(300);
+    const kinds = g.get("world.shots.mKind") as any;
+    expect((kinds.a ?? kinds).slice(0, Number(g.get("world.shots.count"))).map(Number)).toContain(HOMING);
+  }
+});
+
 test("being knocked out isn't drawn as an explosion", () => {
   const g = play();
   g.set("world.hero.hp", 1);

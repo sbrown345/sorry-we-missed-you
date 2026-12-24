@@ -15,6 +15,8 @@ const PARCEL = 8;
 const TEAR = 9;
 const FOAM = 10;
 
+const DIVE_SPEED = 60;
+
 const PROP_GRENADE = 4;
 const PROP_ROCKET = 5;
 const PROP_ROCKET_RIGHT = 6;
@@ -155,7 +157,7 @@ class Shots {
             }
             return y > world.level.height + 40;
         }
-        if (kind == HOMING) { return home(world, i, x, y, ms, left, floor); }
+        if (kind == HOMING) { return home(world, i, x, y, ms, left); }
         if (kind == BANANA || kind == PARCEL || kind == FOAM || kind == TEAR) {
             mVy[i] += (kind == TEAR ? 420 : 800) * ms / 1000;
             if (y > world.level.height + 60) { return true; }
@@ -180,7 +182,9 @@ class Shots {
         return false;
     }
 
-    private function home(world as World, i as Number, x as Number, y as Number, ms as Number, left as Number, floor as Number) as Boolean {
+    // Only one on its way down hits the ground. The tops of ledges and crates are often level with the gun, and
+    // would set it off in Dash's face.
+    private function home(world as World, i as Number, x as Number, y as Number, ms as Number, left as Number) as Boolean {
         if ((left >> 6) != (left + ms) >> 6) { world.fx.puff(x, y, 0, -16); }
         var foes = world.foes;
         var b = world.boss;
@@ -198,7 +202,7 @@ class Shots {
         var far = Math.sqrt(dx * dx + dy * dy).toNumber() + 1;
         mVx[i] += (dx * 460 / far - mVx[i]) * ms / 140;
         mVy[i] += (dy * 460 / far - mVy[i]) * ms / 140;
-        if (left > 0 && far > 26 && y < floor - 4 && !(b != null && b.covers(x, y, 0))) { return false; }
+        if (left > 0 && far > 26 && !(mVy[i] > DIVE_SPEED && y > world.level.groundAt(x) - 4) && !(b != null && b.covers(x, y, 0))) { return false; }
         world.explode(x, y, true);
         return true;
     }
