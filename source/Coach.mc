@@ -107,7 +107,7 @@ class Coach {
         mIdleMs = 0;
     }
 
-    function frame(dc as Graphics.Dc, ms as Number, bits as Number, zone as Number) as Void {
+    function frame(dc as Graphics.Dc, ms as Number, bits as Number) as Void {
         mClock += ms;
         if (mRowMs > 0) { mRowMs -= ms; }
         act(ms, bits);
@@ -122,11 +122,6 @@ class Coach {
         } else {
             mLesson.draw(dc);
             if (mLesson.praises(LESSON_SWAP)) { mNames[mWeapon].centre(dc, GUN_NAME_TOP); }
-        }
-        if (zone != NO_ZONE) {
-            var z = Thumb.ZONES[zone];
-            dc.setFill(0x50268CFF);
-            dc.fillRectangle(z[0], z[1], z[2], z[3]);
         }
     }
 

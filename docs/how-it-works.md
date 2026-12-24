@@ -14,7 +14,7 @@ The README [shows the idea](../README.md#how-the-graphics-work). `art/bake.py` p
 
 ## Camera zoom
 
-Each mission opens close on Dash and pulls back. The camera jumps in when a boss blows up, and closes on Dash when the level ends. While it is close, the frame is drawn into a full-screen 16-bit buffer and `drawBitmap2` scales that onto the screen. The buffer takes 437 KB of the graphics pool, so it exists only during a zoom, and the lit copies of everyone who isn't on are dropped to make room for it. If it doesn't fit, the game skips the zoom.
+Each mission opens close on Dash and pulls back. The camera jumps in when a boss blows up, and closes on Dash when the level ends. While it is close, the frame is drawn into a full-screen 16-bit buffer and `drawBitmap2` scales that onto the screen. Scenery and enemies outside what will show are skipped. The buffer takes 437 KB of the graphics pool, so it exists only during a zoom, and the lit copies of everyone who isn't on are dropped to make room for it. If it doesn't fit, the game skips the zoom.
 
 ## Keeping it quick
 
@@ -40,6 +40,8 @@ The autopilot never plays a mission the same way twice, so one run says little. 
 - The level is relit every other frame.
 - A level and its enemies are loaded when it starts and released before the next full-screen picture.
 - A sky ends where the far layer hides it, and the far layer ends where the camera does.
+- A frame starts one sound at most, the last it asked for. Each start stops the app for 14 ms in `mj`, and a second one would cut the first off before anyone heard it.
+- Drawing a letter into a buffer takes as long as seven onto the screen. So the health is a ready picture for each number of hearts left, and only the score is painted when it changes. M.U.M.'s lines are laid out while the level loads and painted a letter a frame.
 - A silent clip plays when nothing else has for 1.5 seconds. Starting a sound after a longer silence froze a frame for 267 ms in `mj`.
 
 ## Room in the graphics pool
@@ -48,11 +50,11 @@ Buffers stay locked in the watch's 8 MB graphics pool. A fēnix 9 Pro once resta
 
 | Mission | Most locked | While a picture is decoded |
 | --- | --- | --- |
-| Pier Pressure | 70.7% | 52.7% |
-| Track & Trace | 65.7% | 48.3% |
-| Temple Runtime | 80.0% | 63.7% |
-| Elevator Pitch | 69.8% | 55.6% |
-| Head in the Cloud | 73.7% | 57.1% |
+| Pier Pressure | 71.3% | 52.7% |
+| Track & Trace | 66.1% | 48.3% |
+| Temple Runtime | 80.2% | 63.7% |
+| Elevator Pitch | 70.4% | 55.6% |
+| Head in the Cloud | 74.2% | 57.1% |
 
 A level's pictures are decoded while it loads, and the most comes later, in play. `test/pool.test.ts` plays all five missions and fails above 82%.
 

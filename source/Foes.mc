@@ -1,5 +1,6 @@
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Math;
 
 const MAX_FOES = 26;
 
@@ -34,6 +35,11 @@ class Foes {
     var aimX as Number = 0;
     var aimY as Number = 0;
     var aimMs as Number = 0;
+    var reach as Number = 0;
+    private const HALF_WIDE = 24;
+    private const LEDGE_PX = 45;
+    private const HOP_CLEAR_PX = 36;
+    private const FINGER_PX = 24;
 
     private const HP = [2, 9, 8, 4, 6, 1, 3, 3, 3, 1, 3, 2, 2, 1, 1, 6, 7, 1, 4];
     private const POINTS = [10, 50, 40, 30, 40, 20, 30, 10, 10, 0, 100, 60, 60, 0, 50, 150, 100, 0, 80];
@@ -71,6 +77,21 @@ class Foes {
     // A soldier who kneels shoots low, to be jumped. One who stands shoots high, to be ducked.
     private function kneels(id as Number) as Boolean {
         return id % 3 == 0;
+    }
+
+    // What pops up over one of these, for the Hud to have ready.
+    static function phrases(kind as Number) as Array<String> {
+        switch (kind) {
+            case INTERN: return ["+500"];
+            case TOILET: return ["OCCUPIED!"];
+            case SELFIE: return ["0 LIKES"];
+            case DECKCHAIR: return ["LEAVE DENIED"];
+            case VACUUM: return ["MEOW.", "GOOD CAT"];
+            case GOOSE: return ["HONK!"];
+            case CABIN: return ["DO YOU MIND?", "OCCUPIED!"];
+            case COW: return ["MOO."];
+        }
+        return [];
     }
 
     function census() as String {
@@ -182,6 +203,81 @@ class Foes {
         return best;
     }
 
+    // How far ahead the nearest one who fights is, within the player's reach. Someone on a ledge counts as
+    // further off until he is near enough to shoot diagonally, because the keys point only level, halfway and up.
+    function ahead(hx as Number, hy as Number) as Number {
+        var least = 999;
+        for (var i = 0; i < count; i++) {
+            var gap = (mX[i] >> 4) - hx;
+            var up = hy - (mY[i] >> 4);
+            if (gap <= -10 || mKind[i] >= BARREL || mState[i] >= FLUNG || up <= -190 || up >= 190) { continue; }
+            if (up > LEDGE_PX && gap > up + 40 && gap < 200) { gap = 200; }
+            if (gap < least) { least = gap; }
+        }
+        return least;
+    }
+
+    // The best foe within about 30 degrees of the way the player points, which is dx and dy in 256ths.
+    function toward(hx as Number, hy as Number, dx as Number, dy as Number) as Number {
+        var best = NO_TARGET;
+        var least = 460;
+        for (var i = 0; i < count; i++) {
+            var kind = mKind[i];
+            if (mState[i] >= FLUNG || !hostile(kind)) { continue; }
+            var x = mX[i] >> 4;
+            var y = (mY[i] >> 4) - MIDDLE[kind];
+            var along = ((x - hx) * dx + (y - hy) * dy) >> 8;
+            var aside = (((x - hx) * dy - (y - hy) * dx) >> 8).abs();
+            if (along <= 0 || aside > 24 + along * 9 / 16) { continue; }
+            var cost = along + aside + (kind >= BARREL ? 40 : 0);
+            if (cost < least) {
+                least = cost;
+                best = mId[i];
+                aimX = x;
+                aimY = y;
+            }
+        }
+        return best;
+    }
+
+    // How far a straight round may miss by and still count, because a fingertip covers a whole enemy. The keys
+    // point only level, halfway and up, so those three get more.
+    static function near(at as Number, dx as Number, dy as Number) as Number {
+        return 8 + (dx == 0 || dy == 0 || dx.abs() == dy.abs() ? at / 7 : at / 16);
+    }
+
+    // Whether a finger at this place in the level is on someone the gun can hit.
+    function under(x as Number, y as Number) as Boolean {
+        for (var i = 0; i < count; i++) {
+            var tall = MIDDLE[mKind[i]];
+            if (mState[i] < FLUNG && hostile(mKind[i]) && ((mX[i] >> 4) - x).abs() < HALF_WIDE + FINGER_PX && ((mY[i] >> 4) - tall - y).abs() < tall + FINGER_PX) { return true; }
+        }
+        return false;
+    }
+
+    // The first foe a straight line goes through, for rounds nobody steers. dx and dy are its direction in 256ths,
+    // and reach is how far along it he is.
+    function crossed(x as Number, y as Number, dx as Number, dy as Number) as Number {
+        var best = NO_TARGET;
+        reach = 460;
+        var flat = dx.abs();
+        var steep = dy.abs();
+        for (var i = 0; i < count; i++) {
+            if (mState[i] >= FLUNG || !hostile(mKind[i])) { continue; }
+            var tall = MIDDLE[mKind[i]];
+            var gx = (mX[i] >> 4) - x;
+            var gy = (mY[i] >> 4) - tall - y;
+            var at = (gx * dx + gy * dy) >> 8;
+            if (at <= 0 || at >= reach) { continue; }
+            var half = (flat * (tall < HALF_WIDE ? HALF_WIDE : tall) + steep * HALF_WIDE) >> 8;
+            if (((gx * dy - gy * dx) >> 8).abs() <= half + Foes.near(at, dx, dy)) {
+                reach = at;
+                best = mId[i];
+            }
+        }
+        return best;
+    }
+
     // The first foe close to a line from a point, for rounds fired off the aim.
     function along(x as Number, y as Number, vx as Number, vy as Number) as Number {
         var best = NO_TARGET;
@@ -251,6 +347,13 @@ class Foes {
         return false;
     }
 
+    // Once for each cat. In a long fight beside one it would never stop.
+    private function meow(world as World, i as Number) as Void {
+        if (mHp[i] <= 0) { return; }
+        mHp[i] = 0;
+        world.sound.play(SOUND_CAT);
+    }
+
     private function harm(i as Number, damage as Number, blast as Boolean) as Void {
         var world = mWorld as World;
         var kind = mKind[i];
@@ -259,9 +362,9 @@ class Foes {
         if (kind == INTERN) { return; }
         if (kind == VACUUM || kind == COW) {
             if (mFlash[i] <= 0) {
-                mFlash[i] = 900;
+                mFlash[i] = 6000;
                 world.hud.popup(kind == COW ? "MOO." : "MEOW.", x, y - 80, world.clock);
-                world.sound.play(SOUND_CAT);
+                if (kind == VACUUM) { meow(world, i); }
             }
             return;
         }
@@ -477,7 +580,7 @@ class Foes {
                 way = -way;
                 mWay[i] = way;
             }
-            if (far < 120 && far > 70 && gap * way < 0) {
+            if (far < 120 && far > 70 && gap * way < 0 && level.groundAt(x + way * 16) >= row - 24) {
                 leap(i, -290);
                 world.sound.play(SOUND_BARK);
                 return;
@@ -493,8 +596,9 @@ class Foes {
             }
         }
         var next = x + way * 16;
-        if (level.groundAt(next) < row - 24) {
-            hop(i, kind, -430);
+        var wall = row - level.groundAt(next);
+        if (wall > 24) {
+            hop(i, kind, -Math.sqrt(2 * GRAVITY * (wall + HOP_CLEAR_PX)).toNumber());
             return;
         }
         var floor = level.surface(next, row - 24);
@@ -596,7 +700,7 @@ class Foes {
             if (close && mState[i] == ADVANCE) {
                 mState[i] = ATTACK;
                 world.bonus(200, "GOOD CAT", x, y - 80);
-                world.sound.play(SOUND_CAT);
+                meow(world, i);
             }
             return false;
         }
@@ -641,7 +745,7 @@ class Foes {
         return GAG_MONKEY;
     }
 
-    function draw(dc as Graphics.Dc, camX as Number, camY as Number) as Void {
+    function draw(dc as Graphics.Dc, camX as Number, camY as Number, left as Number, right as Number, head as Number, foot as Number) as Void {
         var world = mWorld as World;
         var side = world.stage.side;
         var level = world.level;
@@ -661,10 +765,15 @@ class Foes {
         var flashes = mFlash;
         var turn = world.turn;
         var n = count;
+        // A figure reaches this far from its feet.
+        left -= 60;
+        right += 60;
+        head -= 60;
+        foot += 120;
         for (var i = 0; i < n; i++) {
             var x = (xs[i] >> 4) - camX;
             var y = (ys[i] >> 4) - camY;
-            if (x < -60 || x > SCREEN_W + 60 || y < -60 || y > SCREEN_W + 120) { continue; }
+            if (x < left || x > right || y < head || y > foot) { continue; }
             var kind = kinds[i];
             var state = states[i];
             var clock = clocks[i];

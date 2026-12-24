@@ -25,7 +25,9 @@ const TAP_SWAP = 64;
 const TAPS = 120;
 const HELD_DOWN = 128;
 const HELD_JUMP = 256;
-const HOLDS = 391;
+// Which way the player points the gun, from Aim, or none for whatever is ahead.
+const TOWARD = 0xFE00;
+const HOLDS = 391 | TOWARD;
 
 const COMBO_MS = 2400;
 const MAX_POPUPS = 4;
@@ -160,13 +162,13 @@ class World {
             zoomed(dc, camX, camY, near);
         } else {
             mLens = null;
-            stage.draw(dc, x, y, shake, clock);
+            stage.draw(dc, x, y, shake, clock, 0, SCREEN_W, 0, SCREEN_W);
             stage.submit(dc);
             update(ms, bits);
-            draw(dc, x, y - shake);
+            draw(dc, x, y - shake, 0, SCREEN_W, 0, SCREEN_W);
         }
         var hint = cue;
-        if (hint != null) { hint.draw(dc, self, bits, ms); }
+        if (hint != null) { hint.draw(dc, self, ms); }
         hud.draw(dc, self, ms);
     }
 
@@ -209,10 +211,6 @@ class World {
     // Draws the same frame into a buffer and shows it larger, around whoever matters.
     private function zoomed(dc as Graphics.Dc, x as Number, y as Number, near as Number) as Void {
         var lens = mLens as Graphics.BufferedBitmap;
-        var into = lens.getDc();
-        into.setAntiAlias(false);
-        stage.draw(into, x, y, mShake, clock);
-        draw(into, x, y - mShake);
         var fx = (hero.x >> 4) - x;
         var fy = (hero.y >> 4) - y - 44;
         var b = boss;
@@ -226,6 +224,14 @@ class World {
         var top = SCREEN_W / 2 + 60 - fy * near / 256;
         left = left < least ? least : left > 0 ? 0 : left;
         top = top < least ? least : top > 0 ? 0 : top;
+        // What will show, and a few pixels more for the shake.
+        var x0 = -left * 256 / near - 12;
+        var y0 = -top * 256 / near - 12;
+        var span = SCREEN_W * 256 / near + 24;
+        var into = lens.getDc();
+        into.setAntiAlias(false);
+        stage.draw(into, x, y, mShake, clock, x0, x0 + span, y0, y0 + span);
+        draw(into, x, y - mShake, x0, x0 + span, y0, y0 + span);
         mLook.setMatrix([scale, 0.0, left.toFloat(), 0.0, scale, top.toFloat()]);
         dc.drawBitmap2(0, 0, lens, {:transform => mLook, :filterMode => Graphics.FILTER_MODE_POINT});
     }
@@ -233,12 +239,12 @@ class World {
     private function update(ms as Number, bits as Number) as Void {
         if (mFreezeMs > 0) {
             // A tap during the freeze counts when it ends.
-            mTaps |= bits & TAPS;
+            if ((bits & TAPS) != 0) { mTaps = mTaps & TAPS | bits & (TAPS | TOWARD); }
             mFreezeMs -= ms;
             if (mRelight) { gatherLights(); }
             return;
         }
-        bits |= mTaps;
+        bits |= (bits & TOWARD) == 0 ? mTaps : mTaps & TAPS;
         mTaps = 0;
         clock += ms;
         turn++;
@@ -327,6 +333,11 @@ class World {
         return event[1] == GATE && event[0] < end ? event[0] : end;
     }
 
+    // Whether the camera is waiting at a gate.
+    function held() as Boolean {
+        return camX >= cameraStop() && boss == null;
+    }
+
     private function moveCamera(ms as Number) as Void {
         var stop = cameraStop();
         if (flying) {
@@ -413,11 +424,11 @@ class World {
         stateMs = 0;
     }
 
-    private function draw(dc as Graphics.Dc, x as Number, y as Number) as Void {
+    private function draw(dc as Graphics.Dc, x as Number, y as Number, left as Number, right as Number, head as Number, foot as Number) as Void {
         if (level.lifts.size() > 0) { drawLifts(dc, x, y); }
         var b = boss;
         if (b != null) { b.draw(dc, x, y); }
-        foes.draw(dc, x, y);
+        foes.draw(dc, x, y, left, right, head, foot);
         items.draw(dc, x, y);
         hero.draw(dc, x, y);
         shots.draw(dc, x, y);

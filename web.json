@@ -2,23 +2,23 @@
   "title": "Sorry We Missed You",
   "about": "He was in all day. A run-and-gun about one parcel, a dressing gown and a very polite machine.",
   "controls": {
-    "left": "Run",
-    "right": "Run",
-    "top": "Jump",
-    "bottom": "Duck",
-    "up": "Fire",
-    "hold up": "Keep firing",
+    "left": "Shoot left",
+    "right": "Shoot right",
+    "top": "Shoot up",
+    "bottom": "Dodge",
+    "up": "Shoot ahead",
     "down": "Grenade",
     "start": "Swap gun",
     "back": "Pause",
-    "touch": "Hold the top for a higher jump, and tap it again in the air"
+    "touch": "**Tap or click where you want him to shoot.**\nThrow a **grenade** with **K**, or tap a bottom corner.\nDash runs by himself. Tap the bottom to dodge."
   },
+  "highlight": ["down", "touch"],
   "icons": {
-    "up": "art/web/gun.png",
     "down": "art/web/grenade.png",
     "start": "art/web/swap.png",
     "back": "art/web/pause.png"
   },
+  "cursor": "art/web/aim.svg",
   "background": "#030c22",
   "accent": "#268cff",
   "keys": {

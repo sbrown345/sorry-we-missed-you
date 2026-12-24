@@ -62,6 +62,8 @@ class Level {
     var bossCrew as Array<Number> = [];
     var bossPalettes as Array<Array<Number>> = [];
     var extra as Sprites = new Sprites();
+    // Every way the spider's two leg bones can lie. Working them out takes longer than a frame.
+    var boneTurns as Array<Array<Turn>> = [];
 
     private var mArt as Art;
     private var mIds as Array<ResourceId>;
@@ -152,7 +154,10 @@ class Level {
         var sheet = new Sheet(books[number], pictures[number]);
         bossPalettes = mArt.soloPalettes(sheet.book);
         boss = sheet.all([bossPalettes[0]]);
-        if (number == BOSS_SPIDER) { extra = Art.cutAlpha(Rez.Drawables.Limbs, Rez.JsonData.LimbsBook); }
+        if (number == BOSS_SPIDER) {
+            extra = Art.cutAlpha(Rez.Drawables.Limbs, Rez.JsonData.LimbsBook);
+            for (var i = 0; i < 2; i++) { boneTurns.add(Art.turns(extra.width[i], extra.height[i])); }
+        }
         if (number == BOSS_MUM) { extra = Art.cutAlpha(Rez.Drawables.Faces, Rez.JsonData.FacesBook); }
     }
 

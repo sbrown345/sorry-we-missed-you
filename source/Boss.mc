@@ -38,6 +38,21 @@ class Boss {
         mWorld = null;
     }
 
+    // What M.U.M. says in each fight, in order.
+    static function lines(which as Number) as Array<String> {
+        switch (which) {
+            case BOSS_TANK: return ["THAT WAS A LEASE, DEAR."];
+            case BOSS_CARRIER: return ["HANDLE WITH CARE!"];
+            case BOSS_PYTHON: return ["MIND YOUR INDENTATION."];
+            case BOSS_SPIDER: return ["YOU MISSED A BIT."];
+        }
+        return ["WIPE YOUR FEET, DEAR.", "I AM NOT ANGRY, DEAR.", "AFTER ALL I DELIVERED!", "HAVE YOU TRIED... OFF... ON"];
+    }
+
+    protected function say(world as World, which as Number) as Void {
+        world.hud.say(Boss.lines(world.level.number)[which]);
+    }
+
     function fights() as Boolean {
         return state == BOSS_FIGHTS;
     }
@@ -72,6 +87,15 @@ class Boss {
         var gx = aimX() - x;
         var gy = aimY() - y;
         return gx * dx + gy * dy > 0 && ((gx * dy - gy * dx) >> 8).abs() < mSpreadY;
+    }
+
+    // How far along a straight line the boss is, or -1 when it misses. dx and dy are its direction in 256ths.
+    function along(x as Number, y as Number, dx as Number, dy as Number) as Number {
+        var gx = aimX() - x;
+        var gy = aimY() - y;
+        var half = (dx.abs() * mSpreadY + dy.abs() * mSpreadX) >> 8;
+        var at = (gx * dx + gy * dy) >> 8;
+        return at > 0 && ((gx * dy - gy * dx) >> 8).abs() <= half + Foes.near(at, dx, dy) ? at : -1;
     }
 
     function hit(damage as Number) as Void {
@@ -198,7 +222,7 @@ class Tank extends Boss {
     protected function crack(world as World) as Void {
         world.explode((mX >> 4) + TANK_GUN_X, mFloor + TANK_GUN_Y - 20, true);
         world.fx.scrap((mX >> 4) + TANK_GUN_X, mFloor + TANK_GUN_Y - 20, 6);
-        world.hud.say("THAT WAS A LEASE, DEAR.");
+        say(world, 0);
     }
 
     protected function arrive(world as World, ms as Number, before as Number) as Boolean {
@@ -273,7 +297,7 @@ class Carrier extends Boss {
     protected function crack(world as World) as Void {
         world.explode(aimX() + 60, aimY(), true);
         world.fx.scrap(aimX() + 60, aimY(), 6);
-        world.hud.say("HANDLE WITH CARE!");
+        say(world, 0);
     }
 
     protected function arrive(world as World, ms as Number, before as Number) as Boolean {
@@ -375,7 +399,7 @@ class Python extends Boss {
     private var mTailMs as Number = 0;
 
     function initialize(world as World) {
-        Boss.initialize(world, 210);
+        Boss.initialize(world, 170);
         var level = world.level;
         mFloor = level.groundAt(level.width - 330);
         mHoleX = level.width - 330;
@@ -397,7 +421,7 @@ class Python extends Boss {
     protected function crack(world as World) as Void {
         world.explode(aimX(), aimY(), true);
         world.fx.scrap(aimX(), aimY(), 6);
-        world.hud.say("MIND YOUR INDENTATION.");
+        say(world, 0);
     }
 
     protected function arrive(world as World, ms as Number, before as Number) as Boolean {
@@ -533,7 +557,6 @@ class Spider extends Boss {
     private var mSweepMs as Number = 0;
     private var mFootX as Array<Number> = [0, 0, 0, 0];
     private var mFootY as Array<Number> = [0, 0, 0, 0];
-    private var mTurns as Array<Array<Turn>> = [];
 
     private const HIP_X = [-44, 44, -36, 36];
     private const HIP_Y = [-20, -20, 26, 26];
@@ -548,8 +571,6 @@ class Spider extends Boss {
         mY = -120 << 4;
         mSpreadX = 60;
         mSpreadY = 58;
-        var limbs = world.level.extra;
-        for (var i = 0; i < 4; i++) { mTurns.add(Art.turns(limbs.width[i], limbs.height[i])); }
         for (var i = 0; i < SPIDER_LEGS; i++) {
             mFootX[i] = mToX + STAND_X[i];
             mFootY[i] = -100;
@@ -559,7 +580,7 @@ class Spider extends Boss {
     protected function crack(world as World) as Void {
         world.explode(aimX(), aimY(), true);
         world.fx.scrap(aimX(), aimY(), 6);
-        world.hud.say("YOU MISSED A BIT.");
+        say(world, 0);
     }
 
     private function stepLegs(ms as Number) as Void {
@@ -708,7 +729,7 @@ class Spider extends Boss {
 
     private function drawBone(dc as Graphics.Dc, limbs as Sprites, which as Number, x0 as Number, y0 as Number, x1 as Number, y1 as Number) as Void {
         var turn = Math.round(Math.atan2(x0 - x1, y1 - y0) * TURNS / (2 * Math.PI)).toNumber() & (TURNS - 1);
-        dc.drawBitmap2((x0 + x1) / 2 + limbs.x[which], (y0 + y1) / 2 + limbs.y[which], limbs.buffers[which], mTurns[which][turn]);
+        dc.drawBitmap2((x0 + x1) / 2 + limbs.x[which], (y0 + y1) / 2 + limbs.y[which], limbs.buffers[which], (mWorld as World).level.boneTurns[which][turn]);
     }
 }
 
@@ -742,7 +763,7 @@ class Mum extends Boss {
     private var mGazeX as Number = 0;
 
     function initialize(world as World) {
-        Boss.initialize(world, 420);
+        Boss.initialize(world, 270);
         var level = world.level;
         mFloor = level.groundAt(level.width - 330);
         mHomeX = level.width - 330;
@@ -758,7 +779,7 @@ class Mum extends Boss {
     }
 
     protected function arrive(world as World, ms as Number, before as Number) as Boolean {
-        if (before == 0) { world.hud.say("WIPE YOUR FEET, DEAR."); }
+        if (before == 0) { say(world, 0); }
         if (before / 300 != mMs / 300) { world.shake(60); }
         for (var h = 0; h < 2; h++) { floatHand(h, ms, 500); }
         if (mMs > 2600) { mFace = FACE_WINK; }
@@ -769,16 +790,16 @@ class Mum extends Boss {
         var before = hp;
         Boss.hit(damage);
         var world = mWorld as World;
-        if (before * 10 > full * 7 && hp * 10 <= full * 7) { mood(world, 1, FACE_FURIOUS, "I AM NOT ANGRY, DEAR."); }
-        else if (before * 10 > full * 4 && hp * 10 <= full * 4) { mood(world, 2, FACE_CRYING, "AFTER ALL I DELIVERED!"); }
-        else if (before * 100 > full * 17 && hp * 100 <= full * 17) { mood(world, 3, FACE_DIZZY, "HAVE YOU TRIED... OFF... ON"); }
+        if (before * 10 > full * 7 && hp * 10 <= full * 7) { mood(world, 1, FACE_FURIOUS); }
+        else if (before * 10 > full * 4 && hp * 10 <= full * 4) { mood(world, 2, FACE_CRYING); }
+        else if (before * 100 > full * 17 && hp * 100 <= full * 17) { mood(world, 3, FACE_DIZZY); }
     }
 
-    private function mood(world as World, phase as Number, face as Number, line as String) as Void {
+    private function mood(world as World, phase as Number, face as Number) as Void {
         mPhase = phase;
         mFace = face;
         mGazeMs = 0;
-        world.hud.say(line);
+        say(world, phase);
         world.explode(aimX() - 90 + phase * 60, aimY() - 40, true);
         world.fx.scrap(aimX(), aimY(), 6);
         world.shake(500);

@@ -4,6 +4,7 @@ import { build, callPath, resolvePath, Session, setPath } from "./game.ts";
 const TOP = [233, 70], TOP_RIGHT = [380, 90], RIGHT = [410, 240], BOTTOM = [233, 410], ON_AN_EDGE = [233, 240];
 const RISE_PER_PX = 16;
 const PLAYING = 5, MENU = 2, LEARNING = 9;
+const TRACER = 0, PELLET = 1, GRENADE = 4;
 
 let prg = "";
 
@@ -37,6 +38,11 @@ function play() {
     call: (path: string, args: string) => callPath(sim, `view.flow.${path}`, args),
     finger: ([x, y]: number[]) => sim.touchDown(x!, y!),
     key: (name: string) => sim.keyDown(name) as () => void,
+    // What Dash has in the air. An enemy may have got a round off before the road was cleared.
+    rounds() {
+      const kinds = get("world.shots.mKind") as { a?: unknown[] } | unknown[];
+      return (Array.isArray(kinds) ? kinds : kinds.a!).slice(0, Number(get("world.shots.count"))).map(Number).filter((kind) => [TRACER, PELLET, GRENADE].includes(kind));
+    },
     x: () => Number(get("world.hero.x")) / RISE_PER_PX,
     highest(ms: number) {
       let best = 0;
@@ -128,10 +134,10 @@ test("UP fires for as long as it is held, past the watch's menu, and stops when 
   const release = g.key("up");
   g.wait(1500);
   expect(g.get("paused")).toBe(false);
-  expect(Number(g.get("world.hero.muzzleMs")) > 0 || Number(g.get("world.shots.count")) > 0).toBe(true);
+  expect(Number(g.get("world.hero.muzzleMs")) > 0 || g.rounds().length > 0).toBe(true);
   release();
   g.wait(1000);
-  expect(Number(g.get("world.shots.count"))).toBe(0);
+  expect(g.rounds()).toEqual([]);
 });
 
 test("DOWN throws a grenade, START swaps the weapon, and BACK pauses and carries on", () => {
@@ -139,7 +145,7 @@ test("DOWN throws a grenade, START swaps the weapon, and BACK pauses and carries
   g.set("world.hero.ammo[1]", 5);
   g.key("down")();
   g.wait(100);
-  expect(Number(g.get("world.shots.count"))).toBe(1);
+  expect(g.rounds()).toEqual([GRENADE]);
   g.key("enter")();
   g.wait(100);
   expect(g.get("world.hero.weapon")).toBe(1);

@@ -1,7 +1,13 @@
 import Toybox.Lang;
 
-// Plays the game through the same bits as the buttons. It runs the demo on the title screen, and it
-// is how every level gets checked from end to end.
+const WAIT_MOST_MS = 6000;
+const DODGE_MS = 620;
+const DUCK_FROM_PX = 260;
+// How far into the screen Dash waits while the way on is shut.
+const HOLD_AHEAD = 170;
+
+// Plays the game through the same bits as the buttons. It runs the demo on the title screen, is how every
+// level gets checked from end to end, and takes care of the running and jumping while the player shoots.
 class Pilot {
     private var mSeed as Number = 4242;
     private var mTurn as Number = 0;
@@ -12,6 +18,11 @@ class Pilot {
     private var mJumpMs as Number = 0;
     private var mGoal as Number = 0;
     private var mOnLift as Boolean = false;
+    private var mDodgeMs as Number = 0;
+    // How long he has been walking without getting anywhere.
+    private var mWalkMs as Number = 0;
+    private var mDucking as Boolean = false;
+    private var mDive as Boolean = false;
 
     private function random() as Number {
         mSeed = (mSeed * 1103515245 + 12345) & 0x7FFFFFFF;
@@ -71,6 +82,99 @@ class Pilot {
         if (!world.flying) { bits |= HELD_JUMP; }
         mBits = bits;
         return bits;
+    }
+
+    // Where Dash goes while the player shoots. It never fires, and only dodges when asked.
+    function guide(world as World, ms as Number, keepLow as Boolean) as Number {
+        if (mJumpMs > 0) { mJumpMs -= ms; }
+        if (mDodgeMs > 0) { mDodgeMs -= ms; }
+        mStuckMs += ms;
+        mTurn++;
+        var hero = world.hero;
+        var hx = hero.x >> 4;
+        var hy = hero.y >> 4;
+        var b = world.boss;
+        var fighting = b != null && b.fights();
+        var sure = world.flying || world.level.route.size() > 0;
+        if (mDodgeMs > 0 || keepLow && mDucking) {
+            var danger = fighting ? (b as Boss).dodge(hx, hy) : 0;
+            if (mDucking) { return HELD_DOWN; }
+            if (danger != 0) { return sure ? danger & ~TAP_JUMP | HELD_JUMP : footed(world, danger & ~TAP_JUMP | HELD_JUMP); }
+        }
+        mDucking = false;
+        if ((mTurn & 1) == 0) { return mBits & HOLDS; }
+        if ((hx - mLastX).abs() > 24 || (hy - mLastY).abs() > 24) {
+            mLastX = hx;
+            mLastY = hy;
+            mStuckMs = 0;
+        }
+        // After a while he goes on, in case the one he waits for is out of reach.
+        var gap = mStuckMs > WAIT_MOST_MS ? 999 : world.foes.ahead(hx, hy);
+        if (fighting) { gap = ((b as Boss).aimX() - hx).abs() - 40; }
+        var bits;
+        if (world.flying) { bits = hy > (mDive ? 326 : 214) && mJumpMs <= 0 ? TAP_JUMP : 0; }
+        else if (world.level.route.size() > 0 && !fighting) { bits = climb(world, hx, hy); }
+        else if (!fighting && world.held() && !hero.airborne() && hx > world.camX + HOLD_AHEAD) { bits = hx > world.camX + HOLD_AHEAD + 60 ? HELD_LEFT : 0; }
+        else {
+            // Things to pick up get one jump on the way past, because some are on ledges he can't reach.
+            var item = fighting ? -1 : world.items.nearest(hx);
+            var way = fighting && gap <= 230 || !fighting && gap < 200 ? 0 : 1;
+            if (gap < 90 && hx > world.camX + 70) { way = -1; }
+            bits = (way > 0 ? HELD_RIGHT : way < 0 ? HELD_LEFT : 0) | cross(world, hx, hy, way);
+            if (item >= 0 && (item - hx).abs() < 14 && !hero.airborne()) { bits |= TAP_JUMP; }
+        }
+        if (mWalkMs > 1500 && !fighting) {
+            bits |= TAP_JUMP;
+            mWalkMs = 900;
+        }
+        mWalkMs = (bits & (HELD_LEFT | HELD_RIGHT)) != 0 && mStuckMs > 0 ? mWalkMs + 2 * ms : 0;
+        if ((bits & TAP_JUMP) != 0) {
+            if (mJumpMs > 0) { bits &= ~TAP_JUMP; } else { mJumpMs = 260; }
+        }
+        if (!world.flying) { bits |= HELD_JUMP; }
+        if (!sure) { bits = footed(world, bits); }
+        mBits = bits;
+        return bits;
+    }
+
+    // The same bits, changed if they would take him down a hole.
+    private function footed(world as World, bits as Number) as Number {
+        var hero = world.hero;
+        var way = (bits & HELD_RIGHT) != 0 ? 1 : (bits & HELD_LEFT) != 0 ? -1 : 0;
+        var rest = bits & ~(HELD_LEFT | HELD_RIGHT | TAP_JUMP);
+        if (!hero.airborne()) {
+            var hy = hero.y >> 4;
+            var edge = way != 0 && (bits & TAP_JUMP) == 0 && world.level.surface((hero.x >> 4) + way * 20, hy - STEP_UP) == NO_FLOOR;
+            return edge ? rest : bits;
+        }
+        if ((bits & TAP_JUMP) != 0 && hero.canLeap() && hero.lands(way, true)) { return bits; }
+        if (hero.lands(way, false)) { return bits & ~TAP_JUMP; }
+        if (way != 1 && hero.lands(1, false)) { return rest | HELD_RIGHT; }
+        if (hero.canLeap()) {
+            if (hero.rising()) { return rest | HELD_RIGHT; }
+            if (hero.lands(1, true)) { return rest | HELD_RIGHT | TAP_JUMP; }
+        }
+        if (hero.lands(0, false)) { return rest; }
+        if (hero.lands(-1, false)) { return rest | HELD_LEFT; }
+        return hero.canLeap() ? rest | HELD_LEFT | TAP_JUMP : rest | HELD_RIGHT;
+    }
+
+    // The player asked for a dodge, and the threat decides which: out of the boss's way, under a high round,
+    // or over whatever else is coming. Returns the jump, if it is one.
+    function dodge(world as World) as Number {
+        var hx = world.hero.x >> 4;
+        var hy = world.hero.y >> 4;
+        if (world.flying) {
+            mDive = !mDive;
+            return 0;
+        }
+        var b = world.boss;
+        var danger = b != null && b.fights() ? (b as Boss).dodge(hx, hy) : 0;
+        mDodgeMs = DODGE_MS;
+        mDucking = danger == 0 && !world.hero.airborne() && world.shots.threat(hx, hy) < DUCK_FROM_PX && world.shots.ducks;
+        if (mDucking || danger != 0 && (danger & TAP_JUMP) == 0) { return 0; }
+        // A second jump spent in the air could be the one he needs to get across.
+        return world.hero.airborne() && world.level.route.size() == 0 && !world.hero.lands(1, true) ? 0 : TAP_JUMP;
     }
 
     private function go(world as World, hx as Number, hy as Number, gap as Number, fighting as Boolean) as Number {

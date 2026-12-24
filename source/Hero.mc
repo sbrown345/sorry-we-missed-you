@@ -16,6 +16,8 @@ const DUCK_TALL = 44;
 const COYOTE_MS = 110;
 const JUMP_BUFFER_MS = 140;
 const STEP_UP = 20;
+// Gravity adds one pixel a second for each of these, so it is the speed gained in a step too.
+const LOOK_MS = 60;
 const PLANT_MS = 600;
 const SHOT_SPEED = 960;
 const BURST = 5;
@@ -42,6 +44,8 @@ const LASER_POINTER = 2;
 const HOT_TAKE = 3;
 const PUSH_NOTIFICATION = 4;
 const WEAPONS = 5;
+
+const FALL_WORDS = "MIND THE GAP";
 
 const RIDE_TOP = 150;
 const RIDE_FOOT = 344;
@@ -81,6 +85,7 @@ class Hero {
     // Back from a hole he stands still for a moment, or a held button would run him straight into it again.
     private var mPlantMs as Number = 0;
     private var mBurst as Number = 0;
+    private var mToward as Number = 0;
     private var mGapMs as Number = 0;
     private var mAim as Number = AIM_LEVEL;
     private var mAimMs as Number = 0;
@@ -136,6 +141,39 @@ class Hero {
         return !grounded && mVy > 40;
     }
 
+    function canLeap() as Boolean {
+        return mJumps < 2;
+    }
+
+    function rising() as Boolean {
+        return !grounded && mVy < 0;
+    }
+
+    // Whether he comes down on a floor if he keeps going this way from here, after another jump or without one.
+    // It takes the same steps as walk, but longer ones.
+    function lands(way as Number, again as Boolean) as Boolean {
+        var world = mWorld as World;
+        var level = world.level;
+        var px = x >> 4;
+        var py = y >> 4;
+        var vy = again ? SECOND_JUMP_SPEED : mVy;
+        var least = world.camX + 34;
+        var stride = way * RUN_SPEED * LOOK_MS / 1000;
+        while (py < level.height) {
+            var next = px + stride;
+            if (way != 0 && next > least && level.groundAt(next + way * 10) >= py - STEP_UP) { px = next; }
+            vy += LOOK_MS;
+            if (vy > 620) { vy = 620; }
+            var to = py + vy * LOOK_MS / 1000;
+            if (vy > 0) {
+                var row = level.surface(px, py);
+                if (to >= row && level.surface(px - 8, row - STEP_UP) <= row + STEP_UP && level.surface(px + 8, row - STEP_UP) <= row + STEP_UP) { return true; }
+            }
+            py = to;
+        }
+        return false;
+    }
+
     // The floor under the hero, or the lift.
     private function footing(px as Number, py as Number) as Number {
         var world = mWorld as World;
@@ -175,6 +213,12 @@ class Hero {
         if ((bits & TAP_JUMP) != 0) { mWantMs = JUMP_BUFFER_MS; }
         if (mRiding) { fly(world, ms); } else { walk(world, ms); }
         if ((bits & TAP_SWAP) != 0) { swap(world); }
+        var toward = bits & TOWARD;
+        if (toward != 0 || (bits & (TAP_FIRE | HELD_FIRE)) != 0) { mToward = toward; }
+        if (toward != 0) {
+            var side = Math.cos(Aim.radians(toward));
+            if (side > 0.1) { facing = 1; } else if (side < -0.1) { facing = -1; }
+        }
         if ((bits & TAP_BOMB) != 0) { lob(world); }
         if ((bits & TAP_FIRE) != 0) { mBurst = weapon == RIFLE ? BURST : 1; }
         if ((bits & HELD_FIRE) != 0 && mBurst == 0) { mBurst = 1; }
@@ -291,7 +335,7 @@ class Hero {
         mSafeMs = 0;
         world.lookBack(x >> 4, y >> 4);
         hurt();
-        world.hud.popup("MIND THE GAP", x >> 4, (y >> 4) - 110, world.clock);
+        world.hud.popup(FALL_WORDS, x >> 4, (y >> 4) - 110, world.clock);
     }
 
     function hurt() as Void {
@@ -358,21 +402,45 @@ class Hero {
         world.shots.add(GRENADE, (x >> 4) + facing * 14, (y >> 4) - 66, facing * 215, -330, 1500, NO_TARGET, 0);
     }
 
-    // Takes aim at the nearest thing ahead. A round carries its target and the time it needs to get
+    // The rifle fires dead straight the way the player points. The other weapons, and the autopilot, take aim at
+    // the nearest thing that way, or ahead. A round carries its target and the time it needs to get
     // there, so rounds in flight are never tested against every foe.
     private function fire(world as World) as Void {
         var hx = x >> 4;
         var hy = (y >> 4) - (mLow ? DUCK_GUN_HEIGHT : GUN_HEIGHT);
         var foes = world.foes;
-        var target = foes.nearest(hx, hy, facing);
-        var gap = target == NO_TARGET ? 440 : (foes.aimX - hx).abs();
-        var tx = target == NO_TARGET ? hx + facing * 400 : foes.aimX;
-        var ty = target == NO_TARGET ? hy : foes.aimY;
+        var wx = facing * 256;
+        var wy = 0;
+        if (mToward != 0) {
+            var way = Aim.radians(mToward);
+            wx = Math.round(Math.cos(way) * 256).toNumber();
+            wy = -Math.round(Math.sin(way) * 256).toNumber();
+        }
         var b = world.boss;
-        if (b != null && b.fights() && (b.aimX() - hx) * facing > 0 && (b.aimX() - hx).abs() < gap) {
-            target = BOSS_TARGET;
-            tx = b.aimX() + (world.random() >> 3) - 16;
-            ty = b.aimY() + (world.random() >> 3) - 16;
+        var straight = weapon == RIFLE && mToward != 0;
+        var target;
+        var tx;
+        var ty;
+        if (straight) {
+            target = foes.crossed(hx, hy, wx, wy);
+            var reach = foes.reach;
+            var bossAt = b != null && b.fights() ? b.along(hx, hy, wx, wy) : -1;
+            if (bossAt > 0 && bossAt < reach) {
+                target = BOSS_TARGET;
+                reach = bossAt;
+            }
+            tx = hx + (wx * reach >> 8);
+            ty = hy + (wy * reach >> 8);
+        } else {
+            target = mToward == 0 ? foes.nearest(hx, hy, facing) : foes.toward(hx, hy, wx, wy);
+            tx = target == NO_TARGET ? hx + wx * 400 / 256 : foes.aimX;
+            ty = target == NO_TARGET ? hy + wy * 400 / 256 : foes.aimY;
+            var gap = target == NO_TARGET ? 440 : mToward == 0 ? (tx - hx).abs() : ((tx - hx) * wx + (ty - hy) * wy) >> 8;
+            if (b != null && b.fights() && inSights(b, hx, hy, wx, wy, gap)) {
+                target = BOSS_TARGET;
+                tx = b.aimX() + (world.random() >> 3) - 16;
+                ty = b.aimY() + (world.random() >> 3) - 16;
+            }
         }
         var dx = (tx - hx) * facing;
         var up = hy - ty;
@@ -391,6 +459,13 @@ class Hero {
         mAimMs = 260;
         var shots = world.shots;
         var flight = target == NO_TARGET ? 480 : far * 1000 / SHOT_SPEED;
+        if (straight) {
+            var left = (dx * wx + dy * wy) >> 8;
+            flight = target == NO_TARGET ? 480 : left > 0 ? left * 1000 / SHOT_SPEED : 1;
+            dx = wx;
+            dy = wy;
+            far = 256;
+        }
         if (weapon == RIFLE) {
             shots.add(mAim == AIM_LEVEL && dy * dy * 40 < dx * dx ? TRACER : PELLET, mx, my, dx * SHOT_SPEED / far, dy * SHOT_SPEED / far + (world.random() >> 3) - 16, flight, target, 1);
             mGapMs = 74;
@@ -437,6 +512,15 @@ class Hero {
             weapon = RIFLE;
             mBurst = 0;
         }
+    }
+
+    // Whether the boss is where the gun points, and nearer than anything else there.
+    private function inSights(b as Boss, hx as Number, hy as Number, wx as Number, wy as Number, gap as Number) as Boolean {
+        var bx = b.aimX() - hx;
+        var by = b.aimY() - hy;
+        if (mToward == 0) { return bx * facing > 0 && bx.abs() < gap; }
+        var along = (bx * wx + by * wy) >> 8;
+        return along > 0 && along < gap && ((bx * wy - by * wx) >> 8).abs() < 60 + along * 9 / 16;
     }
 
     private function pose(frame as Number) as Number {

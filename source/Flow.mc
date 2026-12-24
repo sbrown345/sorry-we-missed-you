@@ -28,6 +28,8 @@ const FADE_MS = 260;
 const NO_LEVEL = -1;
 const BRIEF_LEAST_MS = 1800;
 const BRIEF_COPIES = 24;
+const FLARE_MS = 220;
+const SCOLD_MS = 1800;
 
 // Which screen is up and what comes after it. World plays the levels.
 class Flow {
@@ -71,6 +73,14 @@ class Flow {
     var paused as Boolean = false;
     private var mBits as Number = 0;
     private var mTouch as Number = 0;
+    private var mZone as Number = NO_ZONE;
+    private var mFlare as Number = NO_ZONE;
+    private var mFlareMs as Number = 0;
+    private var mMarks as Array<Graphics.BufferedBitmap> = [];
+    private const mMarkX = [165, 26, 340];
+    private const mMarkY = [450, 341, 341];
+    private var mScold as Words?;
+    private var mScoldMs as Number = 0;
     private var mFast as Boolean = false;
     private var mCarry as Array<Number> = [];
     private var mReminders as Array<Words> = [];
@@ -137,10 +147,77 @@ class Flow {
 
     // The finger landed, lifted or slid to another zone.
     function touched() as Void {
-        var before = mTouch;
-        mTouch = thumb.bits();
-        if ((mTouch & ~before & HELD_JUMP) != 0 && (screen == SCREEN_PLAY || screen == SCREEN_HELP)) { mBits |= TAP_JUMP; }
-        if (screen == SCREEN_PLAY && mBy == BY_PILOT && mTouch != 0) { showTitle(); }
+        var landed = thumb.zone != mZone && thumb.zone != NO_ZONE;
+        var lifted = mZone != NO_ZONE && thumb.zone == NO_ZONE;
+        mZone = thumb.zone;
+        var now = world;
+        if (landed || lifted) { thumb.onFoe = landed && now != null && now.foes.under(thumb.x + now.camX, thumb.y + now.camY); }
+        mTouch = thumb.job() == ZONE_SHOOTS ? HELD_FIRE : 0;
+        if (lifted && screen == SCREEN_ENTRY) { askName(); }
+        if (!landed || screen != SCREEN_PLAY || paused || now == null) { return; }
+        if (mBy == BY_PILOT) { showTitle(); }
+        if (mBy != BY_PLAYER) { return; }
+        mFlareMs = FLARE_MS;
+        var job = thumb.job();
+        mFlare = job;
+        if (job == ZONE_DODGES) { mBits |= mPilot.dodge(now); }
+        else { mBits = mBits & ~TOWARD | (job == ZONE_SHOOTS ? TAP_FIRE : TAP_BOMB) | pointed(now); }
+        var hint = now.cue;
+        if (hint != null) { hint.did(job); }
+    }
+
+    private function pointed(now as World) as Number {
+        var hero = now.hero;
+        return thumb.way((hero.x >> 4) - now.camX, (hero.y >> 4) - now.camY - GUN_HEIGHT, hero.facing);
+    }
+
+    // Every move of a sliding finger costs the watch time, so the frames stretch until it stops.
+    function slid() as Void {
+        if (screen == SCREEN_PLAY && mBy == BY_PLAYER) { mScoldMs = SCOLD_MS; }
+    }
+
+    // A ring where the last shot was aimed, over faint marks for the parts of the edge that don't shoot.
+    private function edge(dc as Graphics.Dc, ms as Number) as Void {
+        for (var i = 0; i < mMarks.size(); i++) { dc.drawBitmap(mMarkX[i], mMarkY[i], mMarks[i]); }
+        if (mFlareMs > 0) {
+            mFlareMs -= ms;
+            if (mFlare == ZONE_SHOOTS) {
+                dc.setColor(0xFFE8A0, Graphics.COLOR_TRANSPARENT);
+                dc.setPenWidth(4);
+                dc.drawCircle(thumb.x, thumb.y, 14 + mFlareMs / 16);
+                dc.setPenWidth(1);
+            } else {
+                arc(dc, mFlare == ZONE_DODGES ? 270 : thumb.x < SCREEN_W / 2 ? 225 : 315, mFlare == ZONE_THROWS ? 0xFF9A20 : 0x4AA8FF, 14);
+            }
+        }
+        if (mScoldMs > 0) {
+            mScoldMs -= ms;
+            (mScold as Words).centre(dc, 356);
+        }
+    }
+
+    // The marks never change, and a picture of an arc costs the GPU and the app less than half of what the arc does.
+    private function drawMarks() as Void {
+        var degrees = [270, 225, 315];
+        var colours = [0x1B4A8C, 0x7A4A10, 0x7A4A10];
+        var wide = [136, 100, 100];
+        var tall = [16, 100, 100];
+        for (var i = 0; i < 3; i++) {
+            var mark = Graphics.createBufferedBitmap({:width => wide[i], :height => tall[i], :palette => [Graphics.COLOR_TRANSPARENT, colours[i]]}).get() as Graphics.BufferedBitmap;
+            var dc = mark.getDc();
+            dc.setAntiAlias(false);
+            dc.setColor(colours[i], Graphics.COLOR_TRANSPARENT);
+            dc.setPenWidth(5);
+            dc.drawArc(SCREEN_W / 2 - mMarkX[i], SCREEN_W / 2 - mMarkY[i], SCREEN_W / 2 - 2, Graphics.ARC_COUNTER_CLOCKWISE, degrees[i] - 16, degrees[i] + 16);
+            mMarks.add(mark);
+        }
+    }
+
+    private function arc(dc as Graphics.Dc, degrees as Number, colour as Number, wide as Number) as Void {
+        dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(wide);
+        dc.drawArc(SCREEN_W / 2, SCREEN_W / 2, SCREEN_W / 2 - wide / 2, Graphics.ARC_COUNTER_CLOCKWISE, degrees - 16, degrees + 16);
+        dc.setPenWidth(1);
     }
 
     function press(key as WatchUi.Key) as Boolean {
@@ -231,7 +308,7 @@ class Flow {
         else if (id == :missions) { showMissions(); }
         else if (id == :replays) { showReplays(); }
         else if (id == :scores) { showScores(-1); }
-        else if (id == :help) { showHelp(NO_LEVEL); }
+        else if (id == :help) { mReminding = true; }
         else if (id == :music) { switchMusic(); }
         else if (id == :menu || id == :quit) { showMenu(); }
         else if (id == :resume) { unpause(); }
@@ -346,11 +423,6 @@ class Flow {
     }
 
     private function startGame(level as Number) as Void {
-        if (!Scores.taught()) {
-            closeWorld();
-            showHelp(level);
-            return;
-        }
         mCarry = [HERO_HP, HERO_LIVES, RIFLE, 0, 0, 0, 0, 0, 0];
         startLevel(level, BY_PLAYER);
     }
@@ -383,6 +455,7 @@ class Flow {
         mPlaying = level;
         mBy = by;
         mBits = 0;
+        mPilot = new Pilot();
         mFast = false;
         sound.music(-1);
         sound.play(SOUND_START);
@@ -468,6 +541,8 @@ class Flow {
         if (mBy == BY_PLAYER) { mTape = new Tape(mPlaying, seed, kit); }
         if (mBy == BY_PLAYER && mPlaying == 0) { next.cue = new Cue(mArt); }
         world = next;
+        if (mMarks.size() == 0) { drawMarks(); }
+        mScold = blue("TAP, DON'T SLIDE").bake();
         screen = SCREEN_PLAY;
         mMs = 0;
         mHint = blue(mBy == BY_PILOT ? "DEMO  PRESS START" : "REPLAY").bake();
@@ -502,10 +577,14 @@ class Flow {
             if ((mMs >> 9 & 1) == 0 || mFast) { (mHint as Words).centre(dc, 384); }
             return;
         }
-        var bits = mBy == BY_PILOT ? mPilot.think(now, ms) : mBits | mTouch;
+        if (mTouch != 0) { mTouch = HELD_FIRE | pointed(now); }
+        var bits = mBy == BY_PILOT ? mPilot.think(now, ms)
+            : mPilot.guide(now, ms, mZone != NO_ZONE && thumb.job() == ZONE_DODGES) | ((mBits & TOWARD) == 0 ? mBits | mTouch : mBits | mTouch & ~TOWARD);
+        if (mBy == BY_PLAYER && (bits & TOWARD) == 0 && (bits & (TAP_FIRE | HELD_FIRE)) != 0) { bits |= Aim.bits(now.hero.facing < 0 ? 180 : 0); }
         mBits &= HELD_FIRE;
         if (mBy == BY_PLAYER && tape != null) { tape.record(ms, bits); }
         now.frame(dc, ms, bits);
+        if (mBy == BY_PLAYER) { edge(dc, ms); }
         if (mBy == BY_PILOT) {
             if ((mMs >> 9 & 1) == 0) { (mHint as Words).centre(dc, 384); }
             if (now.state != PLAYING && now.stateMs > 4200 || !mWholeDemo && mMs > DEMO_MS) { showTitle(); }
@@ -517,27 +596,25 @@ class Flow {
     // What each button and each part of the screen does, where it is on the watch.
     private function remind(dc as Graphics.Dc) as Void {
         if (mReminders.size() == 0) {
-            var words = ["JUMP", "DUCK", "RUN", "FIRE", "GRENADE", "SWAP", "PAUSE", "BUTTONS", "TOUCH"];
-            for (var i = 0; i < words.size(); i++) { mReminders.add(i < 3 || i == 8 ? blue(words[i]) : white(words[i])); }
+            var words = ["DASH RUNS.", "TAP WHERE YOU", "WANT TO SHOOT", "DODGE", "SWAP", "PAUSE"];
+            for (var i = 0; i < words.size(); i++) { mReminders.add(i < 3 ? white(words[i]) : blue(words[i])); }
         }
-        var edges = [EDGE_UP, EDGE_DOWN, EDGE_START, EDGE_BACK];
-        for (var i = 0; i < edges.size(); i++) { Marks.button(dc, edges[i], 0xF4FCFF, 10); }
-        mReminders[0].centre(dc, 24);
-        mReminders[1].centre(dc, 420);
-        mReminders[2].draw(dc, 390 - mReminders[2].width / 2, 260);
-        mReminders[3].draw(dc, 34, 222);
-        mReminders[4].draw(dc, 62, 338);
-        mReminders[5].draw(dc, SCREEN_W - 66 - mReminders[5].width, 112);
-        mReminders[6].draw(dc, SCREEN_W - 62 - mReminders[6].width, 338);
-        mReminders[7].centre(dc, 204);
-        mReminders[8].centre(dc, 240);
-        icon(dc, ICON_GUN, false, 64, 204);
-        icon(dc, ICON_GRENADE, false, 108, 318);
-        icon(dc, ICON_SWAP, false, 366, 94);
-        icon(dc, ICON_PAUSE, false, 364, 318);
-        dash(dc, POSE_JUMP, 233, 152);
+        Marks.button(dc, EDGE_START, 0xF4FCFF, 10);
+        Marks.button(dc, EDGE_BACK, 0xF4FCFF, 10);
+        for (var i = 0; i < 3; i++) { mReminders[i].centre(dc, 186 + i * 32); }
+        mReminders[3].centre(dc, 424);
+        mReminders[4].draw(dc, 368 - mReminders[4].width, 128);
+        mReminders[5].draw(dc, 372 - mReminders[5].width, 306);
+        icon(dc, ICON_SWAP, false, 392, 138);
+        icon(dc, ICON_PAUSE, false, 396, 316);
+        icon(dc, ICON_GUN, true, 233, 40);
+        icon(dc, ICON_GUN, true, 98, 98);
+        icon(dc, ICON_GUN, true, 330, 66);
+        icon(dc, ICON_GUN, true, 36, 233);
+        icon(dc, ICON_GUN, true, 430, 233);
+        icon(dc, ICON_GRENADE, true, 104, 362);
+        icon(dc, ICON_GRENADE, true, 346, 380);
         dash(dc, POSE_DUCK, 233, 412);
-        dash(dc, mMs / 110 % 6, 388, 252);
     }
 
     private function icon(dc as Graphics.Dc, which as Number, lit as Boolean, x as Number, y as Number) as Void {
@@ -633,18 +710,34 @@ class Flow {
         enter(SCREEN_ENTRY, null, false);
         mInitials = [3, 5, 0];
         mLetter = 0;
-        mHead = [blue("SIGN HERE"), white("UP, DOWN, START"), blue(mTotal.toString())];
+        mHead = [blue("SIGN HERE"), white("UP, DOWN, START"), blue(mTotal.toString()), white("TAP TO TYPE")];
         sound.music(MUSIC_SCORES);
+        askName();
+    }
+
+    // The watch's own keyboard goes on top. BACK there leaves the three initials to set with the buttons.
+    private function askName() as Void {
+        WatchUi.pushView(new WatchUi.TextPicker(Scores.signer()), new Signature(self), WatchUi.SLIDE_UP);
+    }
+
+    function signed(typed as String) as Void {
+        var name = Scores.spell(typed);
+        if (name.length() == 0) { return; }
+        Scores.remember(name);
+        sign(name);
+    }
+
+    private function sign(name as String) as Void {
+        var row = Scores.place(mTotal);
+        Scores.insert(name, mTotal);
+        showScores(row);
     }
 
     private function nextLetter() as Void {
         mLetter++;
         if (mLetter < 3) { return; }
         var letters = CHARACTERS.toCharArray();
-        var name = letters[mInitials[0]].toString() + letters[mInitials[1]] + letters[mInitials[2]];
-        var row = Scores.place(mTotal);
-        Scores.insert(name, mTotal);
-        showScores(row);
+        sign(letters[mInitials[0]].toString() + letters[mInitials[1]] + letters[mInitials[2]]);
     }
 
     private function entry(dc as Graphics.Dc) as Void {
@@ -660,6 +753,7 @@ class Flow {
             dc.fillRectangle(x, 250, 50, 5);
         }
         mHead[1].centre(dc, 300);
+        mHead[3].centre(dc, 336);
     }
 
     private function showScores(mine as Number) as Void {
@@ -690,12 +784,13 @@ class Flow {
         } else if (screen == SCREEN_ENTRY) {
             entry(dc);
         } else if (screen == SCREEN_HELP) {
-            (mCoach as Coach).frame(dc, ms, mBits | mTouch, thumb.zone);
+            (mCoach as Coach).frame(dc, ms, mBits | mTouch);
             mBits &= HELD_FIRE;
             if (mAfterHelp != NO_LEVEL && (mCoach as Coach).taught()) { leaveHelp(); }
         } else {
             page(dc);
         }
+        sound.flush();
         if (mMs < FADE_MS && screen != SCREEN_BRIEF) {
             dc.setFill(Graphics.createColor(255 - 255 * mMs / FADE_MS, 0, 0, 0));
             dc.fillRectangle(0, 0, SCREEN_W, SCREEN_W);
@@ -728,6 +823,12 @@ class Flow {
 
     private function page(dc as Graphics.Dc) as Void {
         dc.drawBitmap(0, 0, mPicture as WatchUi.BitmapResource);
+        if (mReminding) {
+            dc.setColor(0x030C22, 0x030C22);
+            dc.clear();
+            remind(dc);
+            return;
+        }
         if (mDim) {
             dc.setFill(0xC0031030);
             dc.fillRectangle(0, 0, SCREEN_W, SCREEN_W);
@@ -753,8 +854,8 @@ class Flow {
             for (var i = 0; i < mRows.size() && mMs > i * 90; i++) {
                 var y = 124 + i * 31;
                 if (i == mChoice && (mMs >> 8 & 1) == 1) { continue; }
-                mRows[i][0].draw(dc, 112, y);
-                mRows[i][1].draw(dc, 362 - mRows[i][1].width, y);
+                mRows[i][0].draw(dc, 100, y);
+                mRows[i][1].draw(dc, 370 - mRows[i][1].width, y);
             }
         }
     }
@@ -790,5 +891,23 @@ class Flow {
             (lit ? mChoicesLit : mChoices)[i].draw(dc, x + 44, y);
             if (lit) { dc.drawBitmap(x - 24 - (Wave.at(mMs) * 4 >> 8), y + 5, mArt.rounds.buffers[1]); }
         }
+    }
+}
+
+class Signature extends WatchUi.TextPickerDelegate {
+    private var mFlow as Flow;
+
+    function initialize(flow as Flow) {
+        TextPickerDelegate.initialize();
+        mFlow = flow;
+    }
+
+    function onTextEntered(text as String, changed as Boolean) as Boolean {
+        mFlow.signed(text);
+        return true;
+    }
+
+    function onCancel() as Boolean {
+        return true;
     }
 }

@@ -83,7 +83,7 @@ class MissedYouInput extends WatchUi.BehaviorDelegate {
     function onSelectable(event as WatchUi.SelectableEvent) as Boolean {
         var zone = event.getInstance();
         if (zone.getState() == :stateHighlighted) {
-            mFlow.thumb.zone = zone.identifier as Number;
+            mFlow.thumb.press(zone.identifier as Number);
             mFlow.touched();
         } else if (event.getPreviousState() == :stateHighlighted) {
             lift();
@@ -121,7 +121,7 @@ class MissedYouInput extends WatchUi.BehaviorDelegate {
     function onDrag(event as WatchUi.DragEvent) as Boolean {
         if (event.getType() == WatchUi.DRAG_TYPE_STOP) { return lift(); }
         var at = event.getCoordinates();
-        mFlow.thumb.slide(at[0], at[1], event.getType() == WatchUi.DRAG_TYPE_START);
+        if (mFlow.thumb.slide(at[0], at[1], event.getType() == WatchUi.DRAG_TYPE_START)) { mFlow.slid(); }
         mFlow.touched();
         return true;
     }

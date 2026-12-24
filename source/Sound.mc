@@ -48,6 +48,7 @@ class Sound {
     private var mTuneMs as Number = 0;
     private var mMusic as Audio.AudioResource?;
     private var mLast as Audio.AudioResource?;
+    private var mNext as Audio.AudioResource?;
 
     function initialize() {
         if (!(Toybox has :Audio) || !(Audio has :Output)) { return; }
@@ -141,10 +142,21 @@ class Sound {
         mBusyMs = LASTS[which];
         mQuietMs = 0;
         var pair = mClips[which];
-        start(pair[mFlip % pair.size()]);
+        var next = pair[mFlip % pair.size()];
+        mNext = next == mLast ? pair[(mFlip + 1) % pair.size()] : next;
+    }
+
+    // Starts what the frame asked for last. Every start stops the app for Audio.play.cutIn, and a second one
+    // in the same frame would cut the first off before anyone heard it.
+    function flush() as Void {
+        var next = mNext;
+        if (next == null) { return; }
+        mNext = null;
+        start(next);
     }
 
     function stop() as Void {
+        mNext = null;
         if (!mWorks) { return; }
         try {
             Audio.Output.stop();
