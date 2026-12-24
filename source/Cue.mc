@@ -4,7 +4,8 @@ import Toybox.Lang;
 const DODGE_CUE_PX = 170;
 const THROW_CUE_MS = 6000;
 
-// In the first mission, points at the edge to tap: to shoot, then to dodge a round on its way, then to throw.
+// In the first mission, points at the edge to tap: to shoot, then to dodge a round on its way, then to throw
+// once M.U.M. has finished talking.
 // It only draws, so a tape doesn't need it.
 class Cue {
     private var mShoot as Words;
@@ -40,7 +41,7 @@ class Cue {
             var atX = found ? world.foes.aimX - world.camX : 414;
             Marks.finger(dc, atX < 414 ? atX : 414, found ? world.foes.aimY - world.camY : 233, mClock);
             mShoot.centre(dc, 180);
-        } else if (mThrowMs > 0 && world.foes.fighting() > 2) {
+        } else if (mThrowMs > 0 && world.foes.fighting() > 2 && !world.hud.speaking(world)) {
             mThrowMs -= ms;
             Marks.finger(dc, 380, 370, mClock);
             mThrow.centre(dc, 180);

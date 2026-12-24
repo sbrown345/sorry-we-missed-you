@@ -109,7 +109,7 @@ class Hud {
         }
     }
 
-    private function speaking(world as World) as Boolean {
+    function speaking(world as World) as Boolean {
         return mCaptionMs > 0 && mTitleMs >= START_TITLE_MS && world.state == PLAYING;
     }
 
