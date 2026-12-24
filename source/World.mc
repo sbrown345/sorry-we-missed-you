@@ -439,7 +439,7 @@ class World {
             mFlashMs -= 30;
             dc.fillRectangle(0, 0, SCREEN_W, SCREEN_W);
         }
-        hud.drawPopups(dc, x, y, clock);
+        hud.drawPopups(dc, self, x, y, clock);
     }
 
     private function rain(dc as Graphics.Dc, x as Number, y as Number) as Void {
