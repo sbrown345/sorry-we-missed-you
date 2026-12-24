@@ -50,11 +50,11 @@ Buffers stay locked in the watch's 8 MB graphics pool. A fēnix 9 Pro once resta
 
 | Mission | Most locked | While a picture is decoded |
 | --- | --- | --- |
-| Pier Pressure | 71.3% | 52.7% |
-| Track & Trace | 66.1% | 48.3% |
-| Temple Runtime | 80.2% | 63.7% |
-| Elevator Pitch | 70.4% | 55.6% |
-| Head in the Cloud | 74.2% | 57.1% |
+| Pier Pressure | 71.3% | 52.8% |
+| Track & Trace | 66.1% | 48.5% |
+| Temple Runtime | 80.2% | 63.9% |
+| Elevator Pitch | 70.4% | 55.8% |
+| Head in the Cloud | 74.2% | 57.3% |
 
 A level's pictures are decoded while it loads, and the most comes later, in play. `test/pool.test.ts` plays all five missions and fails above 82%.
 
