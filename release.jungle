@@ -1,2 +1,6 @@
 project.manifest = manifest.xml
 base.excludeAnnotations = tight
+
+# The fenix 7X has 64 colours, 1 MB for pictures and no speaker, so it has its own art and code.
+fenix7x.excludeAnnotations = roomy
+fenix7x.resourcePath = resources-fenix7x

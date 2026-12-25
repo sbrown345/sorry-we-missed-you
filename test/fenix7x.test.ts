@@ -9,7 +9,7 @@ const POOL = 985_080, MOST = 0.85;
 let prg = "";
 
 beforeAll(async () => {
-  prg = await build({ device: "fenix7x", jungle: "fenix7x.jungle", out: "bin/fenix7x/MissedYouDebug.prg" });
+  prg = await build({ device: "fenix7x", out: "bin/fenix7x/MissedYouDebug.prg" });
 }, 120_000);
 
 const start = () => new Session(prg, { logFile: false, deviceId: "fenix7x" }).start();

@@ -1,3 +1,0 @@
-project.manifest = manifest-fenix7x-debug.xml
-base.excludeAnnotations = roomy
-base.resourcePath = resources-fenix7x

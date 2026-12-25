@@ -112,13 +112,13 @@ To make the browser version, which `web.json` describes:
 mj web . out/play.html --build --release
 ```
 
-A fēnix 7X build plays one mission, Track & Trace:
+The same code builds for the fēnix 7X, where it plays one mission, Track & Trace, with beeps for sound:
 
 ```sh
-mj build . --release --device fenix7x --jungle fenix7x-release.jungle --out bin/fenix7x/MissedYou.prg
+mj build . --release --device fenix7x --out bin/fenix7x/MissedYou.prg
 ```
 
-Its art is in `resources-fenix7x/`, baked from the fēnix 9 Pro's by `bun art/fenix7x/bake.ts`. On a real fēnix 7X (firmware 22.06) the debug build averaged 18 fps in play, 15.7 in the busiest fights.
+`release.jungle` and `monkey.jungle` give that watch its own art, `resources-fenix7x/`, and leave out the code marked `(:roomy)`. The fēnix 9 Pro leaves out `(:tight)`. `bun art/fenix7x/bake.ts` makes the 7X's art from the 9 Pro's. On a real fēnix 7X (firmware 22.06) the debug build averages 18 fps in the boss fight.
 
 To see how the game works while you play, run `mj web . out/debug.html --build --debug` and open DevTools. Its Mission, Taps, Enemies and Light tabs show the whole level, what a tap on each part of the screen would do, who shoots next, and how a blast lights the walls.
 
