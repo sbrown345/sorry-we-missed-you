@@ -12,6 +12,14 @@ const ZONE_DODGES = 2;
 
 const CELL_PX = 39;
 const CELLS = 12;
+// The fenix 7X's zones are two cells wide, to have half as many. The rows stay, because menus are a row to a choice.
+(:roomy)
+const CELLS_ACROSS = 1;
+(:tight)
+const CELLS_ACROSS = 2;
+const COLUMN_PX = CELL_PX * CELLS_ACROSS;
+const COLUMNS = CELLS / CELLS_ACROSS;
+const GRID = COLUMNS * CELLS;
 const SHOOTING_ROWS = 8;
 // From here down is the edge, which throws and dodges whoever is there.
 const EDGE_ROW = 10;
@@ -33,25 +41,37 @@ class Thumb {
 
     static function layout() as Array<WatchUi.Drawable> {
         var out = [] as Array<WatchUi.Drawable>;
-        for (var i = 0; i < CELLS * CELLS; i++) {
-            out.add(new WatchUi.Selectable({:identifier => i, :locX => px(i % CELLS * CELL_PX), :locY => px(i / CELLS * CELL_PX),
-                :width => px((i % CELLS + 1) * CELL_PX) - px(i % CELLS * CELL_PX), :height => px((i / CELLS + 1) * CELL_PX) - px(i / CELLS * CELL_PX)}));
+        for (var i = 0; i < GRID; i++) {
+            var left = i % COLUMNS * COLUMN_PX;
+            var top = i / COLUMNS * CELL_PX;
+            if (!seen(left, top)) { continue; }
+            out.add(new WatchUi.Selectable({:identifier => i, :locX => px(left), :locY => px(top),
+                :width => px(left + COLUMN_PX) - px(left), :height => px(top + CELL_PX) - px(top)}));
         }
+        if (TIGHT) { return out; }
         for (var i = 0; i < KEY_SPOTS.size(); i++) {
             var spot = KEY_SPOTS[i];
-            out.add(new WatchUi.Selectable({:identifier => CELLS * CELLS + i, :locX => px(spot[0]) - KEY_SPOT_PX / 2, :locY => px(spot[1]) - KEY_SPOT_PX / 2, :width => KEY_SPOT_PX, :height => KEY_SPOT_PX}));
+            out.add(new WatchUi.Selectable({:identifier => GRID + i, :locX => px(spot[0]) - KEY_SPOT_PX / 2, :locY => px(spot[1]) - KEY_SPOT_PX / 2, :width => KEY_SPOT_PX, :height => KEY_SPOT_PX}));
         }
         return out;
     }
 
+    // Whether any of a zone is on the round screen.
+    private static function seen(left as Number, top as Number) as Boolean {
+        var middle = SCREEN_W / 2;
+        var dx = left > middle ? left - middle : left + COLUMN_PX < middle ? middle - left - COLUMN_PX : 0;
+        var dy = top > middle ? top - middle : top + CELL_PX < middle ? middle - top - CELL_PX : 0;
+        return dx * dx + dy * dy < middle * middle;
+    }
+
     function press(which as Number) as Void {
         zone = which;
-        if (which >= CELLS * CELLS) {
-            x = KEY_SPOTS[which - CELLS * CELLS][0];
-            y = KEY_SPOTS[which - CELLS * CELLS][1];
+        if (which >= GRID) {
+            x = KEY_SPOTS[which - GRID][0];
+            y = KEY_SPOTS[which - GRID][1];
         } else {
-            x = which % CELLS * CELL_PX + CELL_PX / 2;
-            y = which / CELLS * CELL_PX + CELL_PX / 2;
+            x = which % COLUMNS * COLUMN_PX + COLUMN_PX / 2;
+            y = which / COLUMNS * CELL_PX + CELL_PX / 2;
         }
     }
 
@@ -64,7 +84,7 @@ class Thumb {
     // Which way that is from the gun, which is at gunX and gunY on the screen.
     function way(gunX as Number, gunY as Number, facing as Number) as Number {
         if (job() == ZONE_THROWS) { return Aim.bits(x < SCREEN_W / 2 ? 180 : 0); }
-        if (zone >= CELLS * CELLS) { return Aim.bits(KEY_SPOTS[zone - CELLS * CELLS][2]); }
+        if (zone >= GRID) { return Aim.bits(KEY_SPOTS[zone - GRID][2]); }
         var dx = x - gunX;
         var dy = gunY - y;
         if (dx.abs() + dy.abs() < CELL_PX) { return Aim.bits(facing < 0 ? 180 : 0); }
@@ -72,9 +92,9 @@ class Thumb {
     }
 
     function land(toX as Number, toY as Number) as Void {
-        var column = toX / CELL_PX;
+        var column = toX / COLUMN_PX;
         var row = toY / CELL_PX;
-        zone = (row < CELLS ? row : CELLS - 1) * CELLS + (column < CELLS ? column : CELLS - 1);
+        zone = (row < CELLS ? row : CELLS - 1) * COLUMNS + (column < COLUMNS ? column : COLUMNS - 1);
         x = toX;
         y = toY;
     }

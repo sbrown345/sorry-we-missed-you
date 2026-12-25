@@ -40,3 +40,23 @@ test("a tap lands on the menu row drawn there", () => {
   expect(String(resolvePath(s.sim, "view.flow.paused"))).toBe("false");
   expect(s.sim.crash).toBeNull();
 }, 60_000);
+
+test("few zones cover the round screen, and each says where the finger is", () => {
+  const s = start();
+  s.run("wait 1s");
+  const zones = s.sim.views.at(-1)!.view.nat.layout as unknown[];
+  expect(zones.length).toBeLessThanOrEqual(72);
+  for (let y = 5; y < 280; y += 15) {
+    for (let x = 6; x < 280; x += 15) { // never on a zone's left edge, which a touch misses
+      if (Math.hypot(x - 140, y - 140) > 135) continue;
+      const finger = s.sim.touchDown(x, y);
+      s.run("wait 50ms");
+      const off = [get(s, "thumb.x") * 280 / 466 - x, get(s, "thumb.y") * 280 / 466 - y].map(Math.abs);
+      expect(off[0]).toBeLessThanOrEqual(26);
+      expect(off[1]).toBeLessThanOrEqual(14);
+      finger.lift();
+      s.run("wait 50ms");
+    }
+  }
+  expect(s.sim.crash).toBeNull();
+}, 60_000);
