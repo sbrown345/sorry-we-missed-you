@@ -151,6 +151,7 @@ class World {
         var y = camY;
         var shake = mShake;
         // Explosions change brightness every BOOM_FRAME_MS, so relighting every other frame keeps up.
+        stage.follow(x);
         mRelight = !mRelight;
         if (!mRelight) { stage.applyLights(); }
         var near = ZOOMS ? closeness() : 256;

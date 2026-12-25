@@ -12,7 +12,11 @@ class Stage {
     private var mCells as Array<Number>;
     private var mColumns as Number;
     private var mRows as Number;
-    private var mChunks as Array<Graphics.BufferedBitmap>;
+    private var mChunks as Array<Graphics.BufferedBitmap?>;
+    (:tight)
+    private var mFirstColumn as Number = -1;
+    (:tight)
+    private var mFetching as Boolean = false;
     private var mChunkX as Array<Number>;
     private var mChunkY as Array<Number>;
     private var mPalettes as Array<Array<Array<Number>>>;
@@ -38,7 +42,7 @@ class Stage {
         mCells = from.cells;
         mColumns = from.columns;
         mRows = from.cellRows;
-        mChunks = from.chunks.buffers;
+        mChunks = TIGHT ? from.held : from.chunks.buffers;
         mChunkX = from.chunks.x;
         mChunkY = from.chunks.y;
         mPalettes = from.palettes;
@@ -52,6 +56,37 @@ class Stage {
         }
         var half = SCREEN_W / 2;
         for (var i = 0; i <= half / 8; i++) { mHidden.add(half - Math.sqrt(half * half - i * i * 64).toNumber()); }
+    }
+
+    (:roomy)
+    function follow(camX as Number) as Void {
+    }
+
+    // Fetches the pieces of level the camera is coming to, one a frame, and drops those well out of view. The screen
+    // reaches into a fourth column once the camera is halfway across its first.
+    (:tight)
+    function follow(camX as Number) as Void {
+        var first = camX / CELL_W;
+        var chunks = mChunks;
+        if (first != mFirstColumn) {
+            mFirstColumn = first;
+            mFetching = true;
+            for (var cell = mCells.size() - 1; cell >= 0; cell--) {
+                var col = cell % mColumns;
+                if (mCells[cell] >= 0 && (col < first - 1 || col > first + 4)) { chunks[mCells[cell]] = null; }
+            }
+        }
+        if (!mFetching) { return; }
+        var seen = (camX + SCREEN_W) / CELL_W;
+        for (var col = first; col <= first + 3 && col < mColumns; col++) {
+            for (var cell = col; cell < mCells.size(); cell += mColumns) {
+                var piece = mCells[cell];
+                if (piece < 0 || chunks[piece] != null) { continue; }
+                level.fetch(piece, mShown[cell]);
+                if (col > seen) { return; }
+            }
+        }
+        mFetching = false;
     }
 
     function beginLights(camX as Number, camY as Number) as Void {
@@ -148,7 +183,8 @@ class Stage {
     private function show(cell as Number, state as Number) as Void {
         var chunk = mCells[cell];
         mShown[cell] = state;
-        mChunks[chunk].setPalette(mPalettes[TIGHT ? chunk : chunk < mSplit ? 0 : 1][state]);
+        var buffer = mChunks[chunk];
+        if (buffer != null) { buffer.setPalette(mPalettes[TIGHT ? chunk : chunk < mSplit ? 0 : 1][state]); }
     }
 
     private function cutOff(y as Number, height as Number) as Number {
@@ -179,12 +215,12 @@ class Stage {
             if (last >= columns) { last = columns - 1; }
             for (var col = (camX + from) / CELL_W; col <= last; col++) {
                 var c = cells[at + col];
-                if (c >= 0) { dc.drawBitmap(xs[c] - across, ys[c] - top, chunks[c]); }
+                if (c >= 0) { dc.drawBitmap(xs[c] - across, ys[c] - top, chunks[c] as Graphics.BufferedBitmap); }
             }
             // The next column's faded edge reaches back over the last few pixels of this one.
             if (last + 1 < columns) {
                 var c = cells[at + last + 1];
-                if (c >= 0 && xs[c] - across < to * PX_MUL >> PX_SHIFT) { dc.drawBitmap(xs[c] - across, ys[c] - top, chunks[c]); }
+                if (c >= 0 && xs[c] - across < to * PX_MUL >> PX_SHIFT) { dc.drawBitmap(xs[c] - across, ys[c] - top, chunks[c] as Graphics.BufferedBitmap); }
             }
         }
     }

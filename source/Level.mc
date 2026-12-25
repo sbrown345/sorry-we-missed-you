@@ -21,8 +21,12 @@ const LIFT_WAIT_MS = 1100;
 class Level {
     (:roomy)
     static const STEPS = 3 + 2 * (LIGHT_DIRS + 1);
+    (:roomy)
+    static const STEPS_AGAIN = 0;
     (:tight)
-    static const STEPS = 3 + 13;
+    static const STEPS_AGAIN = 4 * 3;
+    (:tight)
+    static const STEPS = 3 + 13 + STEPS_AGAIN;
 
     var number as Number;
     var width as Number = 0;
@@ -33,6 +37,17 @@ class Level {
     var opaque as Array<Number> = [];
     var split as Number = 0;
     var chunks as Sprites = new Sprites();
+    // The pieces near the camera, by their number.
+    (:tight)
+    var held as Array<Graphics.BufferedBitmap?> = [];
+    (:tight)
+    private var mPictures as Array<ResourceId> = [
+        Rez.Drawables.Train0, Rez.Drawables.Train1, Rez.Drawables.Train2, Rez.Drawables.Train3, Rez.Drawables.Train4, Rez.Drawables.Train5, Rez.Drawables.Train6, Rez.Drawables.Train7, Rez.Drawables.Train8, Rez.Drawables.Train9,
+        Rez.Drawables.Train10, Rez.Drawables.Train11, Rez.Drawables.Train12, Rez.Drawables.Train13, Rez.Drawables.Train14, Rez.Drawables.Train15, Rez.Drawables.Train16, Rez.Drawables.Train17, Rez.Drawables.Train18, Rez.Drawables.Train19,
+        Rez.Drawables.Train20, Rez.Drawables.Train21, Rez.Drawables.Train22, Rez.Drawables.Train23, Rez.Drawables.Train24, Rez.Drawables.Train25, Rez.Drawables.Train26, Rez.Drawables.Train27, Rez.Drawables.Train28, Rez.Drawables.Train29,
+        Rez.Drawables.Train30, Rez.Drawables.Train31, Rez.Drawables.Train32, Rez.Drawables.Train33, Rez.Drawables.Train34, Rez.Drawables.Train35, Rez.Drawables.Train36, Rez.Drawables.Train37, Rez.Drawables.Train38, Rez.Drawables.Train39,
+        Rez.Drawables.Train40, Rez.Drawables.Train41, Rez.Drawables.Train42, Rez.Drawables.Train43, Rez.Drawables.Train44, Rez.Drawables.Train45, Rez.Drawables.Train46, Rez.Drawables.Train47, Rez.Drawables.Train48, Rez.Drawables.Train49,
+        Rez.Drawables.Train50];
     // The palettes for light state 0 (night) and direction * LIGHT_LEVELS + level, for each half of a roomy level
     // or each piece of a tight one.
     (:roomy)
@@ -73,6 +88,7 @@ class Level {
     // Every way the spider's two leg bones can lie. Working them out takes longer than a frame.
     var boneTurns as Array<Array<Turn>> = [];
 
+    (:roomy)
     private var mArt as Art;
     (:roomy)
     private var mIds as Array<ResourceId>;
@@ -85,14 +101,14 @@ class Level {
     (:tight)
     function initialize(art as Art, which as Number) {
         if (which != FIRST_LEVEL) { throw new Lang.InvalidValueException("Only the train is made for this watch"); }
-        mArt = art;
         number = which;
         read(Application.loadResource(Rez.JsonData.TrainLevel) as Dictionary<String, Array>);
     }
 
+    // Everything but the pieces of the level, which come and go with the camera.
     (:tight)
     function loaded() as Boolean {
-        return chunks.buffers.size() == mRows.size();
+        return palettes.size() == mRows.size();
     }
 
     (:tight)
@@ -100,26 +116,30 @@ class Level {
         if (step == 0) {
             var picture = Application.loadResource(Rez.Drawables.TrainSky) as WatchUi.BitmapResource;
             sky = Sheet.piece(picture, 0, 0, picture.getWidth(), picture.getHeight(), mSkyPalette);
+            for (var i = 0; i < mRows.size(); i++) { chunks.place(mRows[i]); }
         } else if (step == 1) {
             copyOut(far, mFarRows, 0, Rez.Drawables.TrainFar, Application.loadResource(Rez.JsonData.TrainFarBook) as Array<Array<Number>>);
         } else if (step == 2) {
             var sheet = new Sheet(Rez.JsonData.HexaBook, Rez.Drawables.Hexa);
             bossPalettes = sheet.palettes;
             sheet.cut(boss, false);
-        } else {
-            step -= 3;
-            var pictures = [Rez.Drawables.Train0, Rez.Drawables.Train1, Rez.Drawables.Train2, Rez.Drawables.Train3, Rez.Drawables.Train4, Rez.Drawables.Train5, Rez.Drawables.Train6,
-                Rez.Drawables.Train7, Rez.Drawables.Train8, Rez.Drawables.Train9, Rez.Drawables.Train10, Rez.Drawables.Train11, Rez.Drawables.Train12];
+        } else if (step < STEPS - STEPS_AGAIN) {
             var books = [Rez.JsonData.Train0Book, Rez.JsonData.Train1Book, Rez.JsonData.Train2Book, Rez.JsonData.Train3Book, Rez.JsonData.Train4Book, Rez.JsonData.Train5Book, Rez.JsonData.Train6Book,
                 Rez.JsonData.Train7Book, Rez.JsonData.Train8Book, Rez.JsonData.Train9Book, Rez.JsonData.Train10Book, Rez.JsonData.Train11Book, Rez.JsonData.Train12Book];
-            var each = Application.loadResource(books[step]) as Array<Array<Array<Number>>>;
-            var night = [] as Array<Array<Number>>;
-            for (var i = 0; i < each.size(); i++) {
-                night.add(each[i][0]);
-                palettes.add(each[i]);
-            }
-            copyOut(chunks, mRows, step, pictures[step], night);
+            palettes.addAll(Application.loadResource(books[step - 3]) as Array<Array<Array<Number>>>);
+        } else {
+            step -= STEPS - STEPS_AGAIN;
+            if (step == 0) { held = new Array<Graphics.BufferedBitmap?>[mRows.size()]; }
+            var cell = step % cellRows * columns + step / cellRows;
+            if (cells[cell] >= 0) { fetch(cells[cell], 0); }
         }
+    }
+
+    // Decodes one piece, in the colours of this light state.
+    (:tight)
+    function fetch(piece as Number, state as Number) as Void {
+        var row = mRows[piece];
+        held[piece] = Sheet.piece(Application.loadResource(mPictures[piece]) as WatchUi.BitmapResource, 0, 0, row[3], row[4], palettes[piece][state]);
     }
 
     // The pieces that are on one sheet, each with its own colours.

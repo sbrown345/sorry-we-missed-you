@@ -303,7 +303,7 @@ function alpha(): void {
 // ---- The level ----
 
 export const CELL_W = 188, CELL_H = 152;
-const FADE_X = 14, FADE_Y = 10, SHEET_CELLS = 4;
+const FADE_X = 14, FADE_Y = 10, BOOK_PIECES = 4;
 /** 0 is night, then each strength of each direction, as Stage.mc numbers them. */
 const LEVEL_POWERS = [85, 170, 255];
 const LEVEL_LIGHTS: Light[] = [NIGHT, ...Array.from({ length: 9 }, (_, from) => LEVEL_POWERS.map((power) => ({ from, power }))).flat()];
@@ -381,21 +381,17 @@ function level(): void {
     }
   }
   let kb = 0;
-  const count = Math.ceil(pieces.length / SHEET_CELLS);
-  for (let s = 0; s < count; s++) {
-    const some = pieces.slice(s * SHEET_CELLS, (s + 1) * SHEET_CELLS), tall = Math.max(...some.map((p) => p.h)), codes = new Uint8Array(PAGE * SHEET_CELLS * tall);
-    some.forEach((p, i) => {
-      if (p.w > PAGE) throw new Error(`a piece of the level is ${p.w} wide`);
-      for (let y = 0; y < p.h; y++) codes.set(p.codes.subarray(y * p.w, (y + 1) * p.w), y * PAGE * SHEET_CELLS + i * PAGE);
-      chunks.push([s, i * PAGE, 0, p.w, p.h, p.x, p.y]);
-      kb += (Math.ceil(p.w / PAGE) * 64 * p.h + 168) / 1024;
-    });
-    saveCodes(`Train${s}`, PAGE * SHEET_CELLS, tall, codes);
-    saveJson(`books/Train${s}.json`, palettes.slice(s * SHEET_CELLS, (s + 1) * SHEET_CELLS));
-  }
+  pieces.forEach((p, i) => {
+    if (p.w > PAGE) throw new Error(`a piece of the level is ${p.w} wide`);
+    saveCodes(`Train${i}`, p.w, p.h, p.codes);
+    chunks.push([i, 0, 0, p.w, p.h, p.x, p.y]);
+    kb += (Math.ceil(p.w / PAGE) * 64 * p.h + 168) / 1024;
+  });
+  const books = Math.ceil(pieces.length / BOOK_PIECES);
+  for (let b = 0; b < books; b++) saveJson(`books/Train${b}.json`, palettes.slice(b * BOOK_PIECES, (b + 1) * BOOK_PIECES));
   writePng(join(PREVIEW, "level-night.png"), show[0]!);
   writePng(join(PREVIEW, "level-lit.png"), show[1]!);
-  console.log(`level: ${pieces.length} pieces on ${count} sheets, ${kb.toFixed(0)} KB`);
+  console.log(`level: ${pieces.length} pieces, ${kb.toFixed(0)} KB`);
 
   const far = farLayer(train), sky = skyPicture(train);
   saveJson("levels/train.json", { ...train, size: [width, height, columns, rows, pieces.length], cells, opaque, chunks, far, sky });

@@ -525,7 +525,7 @@ class Flow {
             mStep = 0;
             mArt.dismiss(level.cast, level.lead > 0);
         } else if (mHead.size() == 0) {
-            if (level.loaded()) { mStep = Level.STEPS; }
+            if (level.loaded()) { mStep = Level.STEPS - Level.STEPS_AGAIN; }
             mArt.dim(level.due(0, CAST_AHEAD));
             mHead = [blue("MISSION " + (mPlaying + 1))];
             for (var i = 0; i < level.title.size(); i++) { mHead.add(big(level.title[i])); }
