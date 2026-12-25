@@ -1,7 +1,7 @@
 import { beforeAll, expect, test } from "bun:test";
 import { build, resolvePath, Session, setPath } from "./game.ts";
 
-const TITLE = 1, MENU = 2, PLAYING = 5, SCORES = 8;
+const TITLE = 1, MENU = 2, PLAYING = 5, TALLY = 6, SCORES = 8;
 const WON = 1, FULL_HEALTH = 6, LONGEST_MISSION_S = 300;
 // The least the watch was measured to hold, and how much of it a mission may use.
 const POOL = 985_080, MOST = 0.85;
@@ -58,5 +58,17 @@ test("few zones cover the round screen, and each says where the finger is", () =
       s.run("wait 50ms");
     }
   }
+  expect(s.sim.crash).toBeNull();
+}, 60_000);
+
+test("BACK alone leads from a won mission's results out to the title, and keeps the score", () => {
+  const s = start();
+  s.run(`wait 4s; press enter; wait 700ms; press enter; until view.flow.screen == ${PLAYING} 20s; wait 1s`);
+  setPath(s.sim, "view.flow.world.score", "5000");
+  setPath(s.sim, "view.flow.world.state", String(WON));
+  s.run(`until view.flow.screen == ${TALLY} 20s; wait 1s`);
+  for (let presses = 0; presses < 7 && get(s, "screen") !== TITLE; presses++) s.run("press back; wait 1s");
+  expect(get(s, "screen")).toBe(TITLE);
+  expect(s.sim.storage.has("scores")).toBe(true);
   expect(s.sim.crash).toBeNull();
 }, 60_000);

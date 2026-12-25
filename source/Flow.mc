@@ -318,7 +318,9 @@ class Flow {
         else if (screen == SCREEN_MENU && mHead.size() > 0) { showMenu(); }
         else if (screen == SCREEN_MENU) { showTitle(); }
         else if (screen == SCREEN_SCORES) { showMenu(); }
+        else if (screen == SCREEN_TALLY) { showEntry(); }
         else if (screen == SCREEN_ENTRY && mLetter > 0) { mLetter--; }
+        else if (screen == SCREEN_ENTRY) { signInitials(); }
     }
 
     private function select() as Void {
@@ -801,6 +803,10 @@ class Flow {
     private function nextLetter() as Void {
         mLetter++;
         if (mLetter < 3) { return; }
+        signInitials();
+    }
+
+    private function signInitials() as Void {
         var letters = CHARACTERS.toCharArray();
         sign(letters[mInitials[0]].toString() + letters[mInitials[1]] + letters[mInitials[2]]);
     }
