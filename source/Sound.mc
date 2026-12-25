@@ -167,17 +167,40 @@ class Sound {
     }
 }
 
-// The fenix 7X has a beeper and no Toybox.Audio. It starts quiet, and a sound is one of the watch's own tones.
+// The fenix 7X has a beeper and no Toybox.Audio. It starts quiet, and each sound is a few short notes.
 (:tight)
 class Sound {
-    private const TONES = {SOUND_BOOM => Attention.TONE_LOUD_BEEP, SOUND_PICKUP => Attention.TONE_KEY, SOUND_STAR => Attention.TONE_SUCCESS, SOUND_HURT => Attention.TONE_ERROR,
-        SOUND_ALARM => Attention.TONE_ALARM, SOUND_MEGA => Attention.TONE_LOUD_BEEP, SOUND_SELECT => Attention.TONE_KEY, SOUND_START => Attention.TONE_START};
-    private const LEAST_GAP_MS = 350;
+    // Hz and milliseconds of each note, by sound.
+    private const NOTES = [
+        [1900, 25], [500, 40], [1500, 20, 1100, 25], [3200, 20, 2300, 30], [700, 25, 1050, 30], [1200, 25, 1700, 25], [2600, 25], [380, 45, 300, 45],
+        [600, 30, 900, 30, 1300, 40], [320, 60, 220, 90], [2900, 30, 3400, 30], [1300, 40, 1950, 60], [1300, 50, 1650, 50, 1950, 50, 2600, 90],
+        [650, 70, 480, 90], [1100, 60, 850, 90], [420, 70, 300, 100], [1800, 120, 1200, 120, 1800, 120, 1200, 120], [260, 120, 520, 120, 1040, 160],
+        [1600, 25], [1050, 80, 1300, 80, 1560, 80, 2100, 140]] as Array<Array<Number>>;
+    // A sound gives way only to one of a higher rank until its notes are over.
+    private const RANK = [1, 1, 2, 2, 1, 2, 2, 3, 3, 4, 3, 5, 5, 5, 5, 4, 6, 8, 7, 7] as Array<Number>;
+    private const REST_MS = 70;
 
     // Whether it beeps. The roomy watches have music here.
     var musicOn as Boolean = false;
+    private var mTones as Array<Array<Attention.ToneProfile>> = [];
+    private var mLasts as Array<Number> = [];
+    private var mRank as Number = 0;
     private var mWaitMs as Number = 0;
-    private var mNext as Attention.Tone?;
+    private var mNext as Number = -1;
+
+    function initialize() {
+        for (var i = 0; i < NOTES.size(); i++) {
+            var notes = NOTES[i];
+            var tones = [] as Array<Attention.ToneProfile>;
+            var lasts = REST_MS;
+            for (var k = 0; k < notes.size(); k += 2) {
+                tones.add(new Attention.ToneProfile(notes[k], notes[k + 1]));
+                lasts += notes[k + 1];
+            }
+            mTones.add(tones);
+            mLasts.add(lasts);
+        }
+    }
 
     function tick(ms as Number) as Void {
         if (mWaitMs > 0) { mWaitMs -= ms; }
@@ -190,20 +213,20 @@ class Sound {
     }
 
     function play(which as Number) as Void {
-        if (!musicOn || mWaitMs > 0) { return; }
-        var tone = TONES[which];
-        if (tone != null) { mNext = tone; }
+        if (!musicOn || mWaitMs > 0 && RANK[which] <= mRank) { return; }
+        if (mNext < 0 || RANK[which] > RANK[mNext]) { mNext = which; }
     }
 
     function flush() as Void {
         var next = mNext;
-        if (next == null) { return; }
-        mNext = null;
-        mWaitMs = LEAST_GAP_MS;
-        Attention.playTone(next);
+        if (next < 0) { return; }
+        mNext = -1;
+        mRank = RANK[next];
+        mWaitMs = mLasts[next];
+        Attention.playTone({:toneProfile => mTones[next]});
     }
 
     function stop() as Void {
-        mNext = null;
+        mNext = -1;
     }
 }

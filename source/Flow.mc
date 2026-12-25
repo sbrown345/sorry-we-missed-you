@@ -527,7 +527,7 @@ class Flow {
         } else if (mHead.size() == 0) {
             if (level.loaded()) { mStep = Level.STEPS - Level.STEPS_AGAIN; }
             mArt.dim(level.due(0, CAST_AHEAD));
-            mHead = [blue("MISSION " + (mPlaying + 1))];
+            mHead = [blue("MISSION " + (mPlaying + 1 - (TIGHT ? FIRST_LEVEL : 0)))];
             for (var i = 0; i < level.title.size(); i++) { mHead.add(big(level.title[i])); }
             mHint = white(level.tip);
         } else if (mStep < Level.STEPS) {
