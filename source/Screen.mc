@@ -135,6 +135,15 @@ const POPUP_LINE = 20;
 const POPUP_EDGE = 8;
 (:roomy)
 const BAR_H = 7;
+// How near one another two popups can start, in game pixels.
+(:roomy)
+const POPUP_CLEAR_X = 110;
+(:roomy)
+const POPUP_CLEAR_Y = 20;
+(:tight)
+const POPUP_CLEAR_X = 190;
+(:tight)
+const POPUP_CLEAR_Y = 22;
 (:tight)
 const ROUND_PITCH = 8;
 (:tight)

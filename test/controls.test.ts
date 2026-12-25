@@ -30,6 +30,9 @@ function play() {
     s.run(`wait ${ms}ms`);
     expect(sim.crash).toBeNull();
   };
+  // Whether an enemy has got a round off by now depends on the seed, which is the time of the start.
+  callPath(sim, "view.flow.world.foes.clear", "");
+  setPath(sim, "view.flow.world.shots.count", "0");
   const floor = Number(get("world.hero.y"));
   return {
     wait,

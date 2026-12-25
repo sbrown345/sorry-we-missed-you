@@ -42,7 +42,7 @@ class Stage {
         mCells = from.cells;
         mColumns = from.columns;
         mRows = from.cellRows;
-        mChunks = TIGHT ? from.held : from.chunks.buffers;
+        mChunks = from.pieces();
         mChunkX = from.chunks.x;
         mChunkY = from.chunks.y;
         mPalettes = from.palettes;

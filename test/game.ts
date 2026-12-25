@@ -11,8 +11,8 @@ export const { callPath, resolvePath, setPath } = await import(join(MJ, "src/sim
 
 export const GAME = join(import.meta.dir, "..");
 
-export async function build(): Promise<string> {
-  const built = await buildAsync(GAME, {});
+export async function build(options = {}): Promise<string> {
+  const built = await buildAsync(GAME, options);
   if (!built.ok) throw new Error(built.raw);
   return built.prg;
 }

@@ -254,6 +254,16 @@ class Level {
         if (number == BOSS_MUM) { extra = Art.cutAlpha(Rez.Drawables.Faces, Rez.JsonData.FacesBook); }
     }
 
+    (:tight)
+    function pieces() as Array<Graphics.BufferedBitmap?> {
+        return held;
+    }
+
+    (:roomy)
+    function pieces() as Array<Graphics.BufferedBitmap?> {
+        return chunks.buffers;
+    }
+
     // Which of the crew come on before the camera gets this far, soonest first, from the first event still to come.
     function due(next as Number, until as Number) as Array<Number> {
         var out = [] as Array<Number>;

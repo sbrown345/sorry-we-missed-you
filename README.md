@@ -112,6 +112,14 @@ To make the browser version, which `web.json` describes:
 mj web . out/play.html --build --release
 ```
 
+A fēnix 7X build plays one mission, Track & Trace:
+
+```sh
+mj build . --release --device fenix7x --jungle fenix7x-release.jungle --out bin/fenix7x/MissedYou.prg
+```
+
+Its art is in `resources-fenix7x/`, baked from the fēnix 9 Pro's by `bun art/fenix7x/bake.ts`. It hasn't run on a real fēnix 7X yet.
+
 To see how the game works while you play, run `mj web . out/debug.html --build --debug` and open DevTools. Its Mission, Taps, Enemies and Light tabs show the whole level, what a tap on each part of the screen would do, who shoots next, and how a blast lights the walls.
 
 ## Credits

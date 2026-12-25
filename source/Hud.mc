@@ -91,7 +91,7 @@ class Hud {
         for (var i = 0; i < mPopups; i++) {
             // One on top of another can't be read, so the new one goes underneath.
             var risen = mPopupY[i] - (clock - mPopupBorn[i]) / 28;
-            if ((risen - y).abs() < 20 && (mPopupX[i] - x).abs() < 110) { y = risen + 20; }
+            if ((risen - y).abs() < POPUP_CLEAR_Y && (mPopupX[i] - x).abs() < POPUP_CLEAR_X) { y = risen + POPUP_CLEAR_Y; }
         }
         mPopupX[mPopups] = x;
         mPopupY[mPopups] = y;
