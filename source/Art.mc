@@ -35,18 +35,28 @@ const SHADOW_JUMP = 3;
 const SHADOW_BOSS = 4;
 
 const TURNS = 32;
-const ROUND_PITCH = 14;
 
 typedef Turn as {:transform as Graphics.AffineTransform, :filterMode as Graphics.FilterMode};
 
+(:roomy)
 class Sprites {
     var buffers as Array<Graphics.BufferedBitmap> = [];
     var x as Array<Number> = [];
     var y as Array<Number> = [];
     var width as Array<Number> = [];
     var height as Array<Number> = [];
-    var way as Array<Number> = [];
+    var way as Array<Number> = [0, 0, 0, 0, 0, 0];
     var ways as Number = 1;
+
+    // One frame, standing at left, top on the screen. What draws many a frame does this itself, to save the call.
+    function stamp(dc as Graphics.Dc, left as Number, top as Number, frame as Number, lit as Number) as Void {
+        dc.drawBitmap(left + x[frame], top + y[frame], buffers[frame * ways + way[lit]]);
+    }
+
+    // Which buffer holds a frame that has only one light at a time.
+    function sheet(frame as Number) as Number {
+        return frame;
+    }
 
     function place(row as Array<Number>) as Void {
         x.add(row[4]);
@@ -59,6 +69,7 @@ class Sprites {
 // A picture of each frame, and copies of it for the other lights. The copies are drawn from the picture, so
 // they can be dropped and made again during play without decoding anything. Until a copy is made, the
 // night picture stands in for it.
+(:roomy)
 class Figure extends Sprites {
     private var mPalettes as Array<Array<Number>>;
     private var mFrames as Array<Number> = [];
@@ -114,6 +125,7 @@ class Figure extends Sprites {
 }
 
 // One resource of index pictures with its codebook, open while its frames are cut out.
+(:roomy)
 class Sheet {
     static var index as Array<Number> = [];
     var book as Book;
@@ -164,6 +176,7 @@ class Sheet {
     }
 }
 
+(:roomy)
 class Art {
     static const STEPS = 9;
 
@@ -422,6 +435,23 @@ class Art {
 
     // Every turn of a picture about its middle, clockwise, for drawBitmap2.
     static function turns(w as Number, h as Number) as Array<Turn> {
+        return Turns.of(w, h);
+    }
+
+    // Icons are numbered by the ICON_ constants, in blue and then again in white. x and y are the middle.
+    function icon(dc as Graphics.Dc, which as Number, x as Number, y as Number) as Void {
+        var picture = icons[which];
+        dc.drawBitmap(x - picture.getWidth() / 2, y - picture.getHeight() / 2, picture);
+    }
+
+    // The parcel that stands for one round of health.
+    function parcel(dc as Graphics.Dc, x as Number, y as Number) as Void {
+        dc.drawBitmap(x, y, rounds.buffers[1]);
+    }
+}
+
+module Turns {
+    function of(w as Number, h as Number) as Array<Turn> {
         var out = [] as Array<Turn>;
         var cx = w / 2.0;
         var cy = h / 2.0;

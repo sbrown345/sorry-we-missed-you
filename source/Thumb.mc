@@ -19,7 +19,7 @@ const CORNER_CELLS = 4;
 const KEY_SPOT_PX = 5;
 
 // Where the finger is on the screen. Only a zone hears a finger land, and it says which zone and not where in it,
-// so a grid of them covers the screen. A zone doesn't hear a finger slide in from the next one, and a finger that
+// so a grid of them covers the screen. Everything in here is in game pixels, and App turns the watch's into them. A zone doesn't hear a finger slide in from the next one, and a finger that
 // lands right on a zone's edge is reported as a tap or a hold instead, so those come here with their coordinates.
 class Thumb {
     // The web page's keys touch exactly these points. They mean straight up, level or halfway, wherever Dash is.
@@ -34,11 +34,12 @@ class Thumb {
     static function layout() as Array<WatchUi.Drawable> {
         var out = [] as Array<WatchUi.Drawable>;
         for (var i = 0; i < CELLS * CELLS; i++) {
-            out.add(new WatchUi.Selectable({:identifier => i, :locX => i % CELLS * CELL_PX, :locY => i / CELLS * CELL_PX, :width => CELL_PX, :height => CELL_PX}));
+            out.add(new WatchUi.Selectable({:identifier => i, :locX => px(i % CELLS * CELL_PX), :locY => px(i / CELLS * CELL_PX),
+                :width => px((i % CELLS + 1) * CELL_PX) - px(i % CELLS * CELL_PX), :height => px((i / CELLS + 1) * CELL_PX) - px(i / CELLS * CELL_PX)}));
         }
         for (var i = 0; i < KEY_SPOTS.size(); i++) {
             var spot = KEY_SPOTS[i];
-            out.add(new WatchUi.Selectable({:identifier => CELLS * CELLS + i, :locX => spot[0] - KEY_SPOT_PX / 2, :locY => spot[1] - KEY_SPOT_PX / 2, :width => KEY_SPOT_PX, :height => KEY_SPOT_PX}));
+            out.add(new WatchUi.Selectable({:identifier => CELLS * CELLS + i, :locX => px(spot[0]) - KEY_SPOT_PX / 2, :locY => px(spot[1]) - KEY_SPOT_PX / 2, :width => KEY_SPOT_PX, :height => KEY_SPOT_PX}));
         }
         return out;
     }

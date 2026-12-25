@@ -831,12 +831,18 @@ class Foes {
             if (flying) {
                 if (((i + turn) & 3) == 0) { mFloor[i] = level.surface(x + camX, y + camY - 4); }
                 var row = mFloor[i];
-                if (row != NO_FLOOR && row - camY < SCREEN_W) { dc.drawBitmap(x + shadowX[SHADOW_JUMP], row - camY + shadowY[SHADOW_JUMP], shadowBuffers[SHADOW_JUMP]); }
+                if (row != NO_FLOOR && row - camY < SCREEN_W) {
+                    if (TIGHT) { shadows.stamp(dc, x * PX_MUL >> PX_SHIFT, (row - camY) * PX_MUL >> PX_SHIFT, SHADOW_JUMP, LIT_NONE); }
+                    else { dc.drawBitmap(x + shadowX[SHADOW_JUMP], row - camY + shadowY[SHADOW_JUMP], shadowBuffers[SHADOW_JUMP]); }
+                }
             } else {
                 var cast = shadowByLight[lit];
-                dc.drawBitmap(x + shadowX[cast], y + shadowY[cast], shadowBuffers[cast]);
+                if (TIGHT) { shadows.stamp(dc, x * PX_MUL >> PX_SHIFT, y * PX_MUL >> PX_SHIFT, cast, LIT_NONE); }
+                else { dc.drawBitmap(x + shadowX[cast], y + shadowY[cast], shadowBuffers[cast]); }
             }
-            dc.drawBitmap(x + art.x[frame], y + art.y[frame], art.buffers[frame * art.ways + art.way[lit]]);
+            if (TIGHT) { art.stamp(dc, x * PX_MUL >> PX_SHIFT, y * PX_MUL >> PX_SHIFT, frame, lit); }
+            else { dc.drawBitmap(x + art.x[frame], y + art.y[frame], art.buffers[frame * art.ways + art.way[lit]]); }
         }
+        if (TIGHT) { dc.setClip(0, 0, SCREEN_PX, SCREEN_PX); }
     }
 }

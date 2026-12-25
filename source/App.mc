@@ -99,7 +99,7 @@ class MissedYouInput extends WatchUi.BehaviorDelegate {
 
     private function land(event as WatchUi.ClickEvent) as Void {
         var at = event.getCoordinates();
-        mFlow.thumb.land(at[0], at[1]);
+        mFlow.thumb.land(gamePixels(at[0]), gamePixels(at[1]));
         mFlow.touched();
     }
 
@@ -121,7 +121,7 @@ class MissedYouInput extends WatchUi.BehaviorDelegate {
     function onDrag(event as WatchUi.DragEvent) as Boolean {
         if (event.getType() == WatchUi.DRAG_TYPE_STOP) { return lift(); }
         var at = event.getCoordinates();
-        if (mFlow.thumb.slide(at[0], at[1], event.getType() == WatchUi.DRAG_TYPE_START)) { mFlow.slid(); }
+        if (mFlow.thumb.slide(gamePixels(at[0]), gamePixels(at[1]), event.getType() == WatchUi.DRAG_TYPE_START)) { mFlow.slid(); }
         mFlow.touched();
         return true;
     }

@@ -109,7 +109,8 @@ class Items {
             var y = (mY[i] >> 4) - camY + (Wave.at(mMs[i]) * 3 >> 8);
             // A glint passes over it now and then.
             var lit = mMs[i] % 1500 < 70 ? LIT_WHITE : LIT_NONE;
-            dc.drawBitmap(x + art.x[frame], y + art.y[frame], art.buffers[frame * art.ways + art.way[lit]]);
+            art.stamp(dc, x * PX_MUL >> PX_SHIFT, y * PX_MUL >> PX_SHIFT, frame, lit);
         }
+        if (TIGHT) { dc.setClip(0, 0, SCREEN_PX, SCREEN_PX); }
     }
 }

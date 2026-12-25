@@ -153,7 +153,7 @@ class World {
         // Explosions change brightness every BOOM_FRAME_MS, so relighting every other frame keeps up.
         mRelight = !mRelight;
         if (!mRelight) { stage.applyLights(); }
-        var near = closeness();
+        var near = ZOOMS ? closeness() : 256;
         if (near > 256 && mLens == null) {
             callCast();
             mLens = Art.lens();
@@ -448,7 +448,7 @@ class World {
         if (mFlashMs > 0) {
             dc.setFill(Graphics.createColor(mFlashMs * 3 / 4, 255, 236, 190));
             mFlashMs -= 30;
-            dc.fillRectangle(0, 0, SCREEN_W, SCREEN_W);
+            dc.fillRectangle(0, 0, SCREEN_PX, SCREEN_PX);
         }
         hud.drawPopups(dc, self, x, y, clock);
     }
@@ -466,7 +466,7 @@ class World {
         dc.setFill(0xC0F0F4FF);
         var across = x + clock / 2;
         var fallen = clock / 14;
-        for (var i = 0; i < WEATHER; i++) { dc.fillRectangle(480 - (across + i * 137) % 490, (fallen + i * 97) % SCREEN_W, 5, 3); }
+        for (var i = 0; i < WEATHER; i++) { dc.fillRectangle((480 - (across + i * 137) % 490) * PX_MUL >> PX_SHIFT, ((fallen + i * 97) % SCREEN_W) * PX_MUL >> PX_SHIFT, FLAKE_W, FLAKE_H); }
     }
 
     // A window cleaner's cradle on two cables.

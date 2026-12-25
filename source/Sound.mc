@@ -1,5 +1,5 @@
 import Toybox.Application;
-import Toybox.Audio;
+import Toybox.Attention;
 import Toybox.Lang;
 
 const SOUND_SHOT = 0;
@@ -29,6 +29,7 @@ const MUSIC_SCORES = 2;
 
 const KEEP_WARM_MS = 1500;
 
+(:roomy)
 // One sound plays at a time. Playing the clip that is already playing stops it on the fenix 9 Pro
 // (profile facts.audioReplayStops), so the ones that repeat quickly alternate between two clips.
 class Sound {
@@ -37,8 +38,8 @@ class Sound {
     private const LASTS = [330, 300, 300, 260, 90, 120, 60, 200, 260, 420, 300, 300, 420, 400, 420, 260, 900, 1200, 60, 700];
 
     var musicOn as Boolean = true;
-    private var mClips as Array<Array<Audio.AudioResource>> = [];
-    private var mSilence as Audio.AudioResource?;
+    private var mClips as Array<Array<Toybox.Audio.AudioResource>> = [];
+    private var mSilence as Toybox.Audio.AudioResource?;
     private var mWorks as Boolean = false;
     private var mFlip as Number = 0;
     private var mRank as Number = 0;
@@ -46,12 +47,12 @@ class Sound {
     private var mQuietMs as Number = 0;
     private var mTune as Number = -1;
     private var mTuneMs as Number = 0;
-    private var mMusic as Audio.AudioResource?;
-    private var mLast as Audio.AudioResource?;
-    private var mNext as Audio.AudioResource?;
+    private var mMusic as Toybox.Audio.AudioResource?;
+    private var mLast as Toybox.Audio.AudioResource?;
+    private var mNext as Toybox.Audio.AudioResource?;
 
     function initialize() {
-        if (!(Toybox has :Audio) || !(Audio has :Output)) { return; }
+        if (!(Toybox has :Audio) || !(Toybox.Audio has :Output)) { return; }
         var ids = [
             [Rez.Audios.SfxBurstA, Rez.Audios.SfxBurstB], [Rez.Audios.SfxFlameA, Rez.Audios.SfxFlameB], [Rez.Audios.SfxSpreadA, Rez.Audios.SfxSpreadB],
             [Rez.Audios.SfxLaserA, Rez.Audios.SfxLaserB], [Rez.Audios.SfxJump], [Rez.Audios.SfxSwap], [Rez.Audios.SfxChirp], [Rez.Audios.SfxBark],
@@ -59,7 +60,7 @@ class Sound {
             [Rez.Audios.SfxGoose], [Rez.Audios.SfxCat], [Rez.Audios.SfxHurt], [Rez.Audios.SfxBossdown], [Rez.Audios.SfxMega], [Rez.Audios.SfxSelect],
             [Rez.Audios.SfxStart]];
         for (var i = 0; i < ids.size(); i++) {
-            var pair = [] as Array<Audio.AudioResource>;
+            var pair = [] as Array<Toybox.Audio.AudioResource>;
             for (var k = 0; k < ids[i].size(); k++) { pair.add(clip(ids[i][k])); }
             mClips.add(pair);
         }
@@ -68,8 +69,8 @@ class Sound {
         keepWarm();
     }
 
-    private function clip(id as ResourceId) as Audio.AudioResource {
-        return Application.loadResource(id) as Audio.AudioResource;
+    private function clip(id as ResourceId) as Toybox.Audio.AudioResource {
+        return Application.loadResource(id) as Toybox.Audio.AudioResource;
     }
 
     function tick(ms as Number) as Void {
@@ -96,7 +97,7 @@ class Sound {
         if (mTuneMs < 500 || !musicOn) { return; }
         mTuneMs = 0;
         var music = mMusic;
-        if (music != null && mBusyMs <= 0 && Audio.Output.getState() != Audio.Output.PLAYBACK_PLAYING) { start(music); }
+        if (music != null && mBusyMs <= 0 && Toybox.Audio.Output.getState() != Toybox.Audio.Output.PLAYBACK_PLAYING) { start(music); }
     }
 
     // A menu tune, over and over, or -1 for none.
@@ -111,7 +112,7 @@ class Sound {
             return;
         }
         mMusic = clip([Rez.Audios.MusicTitle, Rez.Audios.MusicStory, Rez.Audios.MusicScores][tune]);
-        if (musicOn) { start(mMusic as Audio.AudioResource); }
+        if (musicOn) { start(mMusic as Toybox.Audio.AudioResource); }
     }
 
     function toggleMusic() as Void {
@@ -122,11 +123,11 @@ class Sound {
         if (musicOn) { start(music); } else { stop(); }
     }
 
-    private function start(clip as Audio.AudioResource) as Void {
+    private function start(clip as Toybox.Audio.AudioResource) as Void {
         try {
-            if (clip == mLast && Audio.Output.getState() == Audio.Output.PLAYBACK_PLAYING) { return; }
+            if (clip == mLast && Toybox.Audio.Output.getState() == Toybox.Audio.Output.PLAYBACK_PLAYING) { return; }
             mLast = clip;
-            Audio.Output.play(clip, 0);
+            Toybox.Audio.Output.play(clip, 0);
         } catch (e) {
             mWorks = false;
         }
@@ -159,9 +160,50 @@ class Sound {
         mNext = null;
         if (!mWorks) { return; }
         try {
-            Audio.Output.stop();
+            Toybox.Audio.Output.stop();
         } catch (e) {
             mWorks = false;
         }
+    }
+}
+
+// The fenix 7X has a beeper and no Toybox.Audio. It starts quiet, and a sound is one of the watch's own tones.
+(:tight)
+class Sound {
+    private const TONES = {SOUND_BOOM => Attention.TONE_LOUD_BEEP, SOUND_PICKUP => Attention.TONE_KEY, SOUND_STAR => Attention.TONE_SUCCESS, SOUND_HURT => Attention.TONE_ERROR,
+        SOUND_ALARM => Attention.TONE_ALARM, SOUND_MEGA => Attention.TONE_LOUD_BEEP, SOUND_SELECT => Attention.TONE_KEY, SOUND_START => Attention.TONE_START};
+    private const LEAST_GAP_MS = 350;
+
+    // Whether it beeps. The roomy watches have music here.
+    var musicOn as Boolean = false;
+    private var mWaitMs as Number = 0;
+    private var mNext as Attention.Tone?;
+
+    function tick(ms as Number) as Void {
+        if (mWaitMs > 0) { mWaitMs -= ms; }
+    }
+
+    function music(tune as Number) as Void {}
+
+    function toggleMusic() as Void {
+        musicOn = !musicOn;
+    }
+
+    function play(which as Number) as Void {
+        if (!musicOn || mWaitMs > 0) { return; }
+        var tone = TONES[which];
+        if (tone != null) { mNext = tone; }
+    }
+
+    function flush() as Void {
+        var next = mNext;
+        if (next == null) { return; }
+        mNext = null;
+        mWaitMs = LEAST_GAP_MS;
+        Attention.playTone(next);
+    }
+
+    function stop() as Void {
+        mNext = null;
     }
 }

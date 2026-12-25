@@ -1,6 +1,7 @@
 import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.WatchUi;
 
 // Where a script event puts its thing, as art/missions.py numbers them.
 const FROM_THE_RIGHT = 0;
@@ -18,7 +19,10 @@ const LIFT_WAIT_MS = 1100;
 // Everything that belongs to one level: its picture in cells, its palettes for every light, the
 // backdrop, the terrain, the script and the words. Loads one step a call.
 class Level {
+    (:roomy)
     static const STEPS = 3 + 2 * (LIGHT_DIRS + 1);
+    (:tight)
+    static const STEPS = 3 + 13;
 
     var number as Number;
     var width as Number = 0;
@@ -29,8 +33,12 @@ class Level {
     var opaque as Array<Number> = [];
     var split as Number = 0;
     var chunks as Sprites = new Sprites();
-    // Per half of the level, the palettes for light state 0 (night) and 1 + direction * LIGHT_LEVELS + level.
+    // The palettes for light state 0 (night) and direction * LIGHT_LEVELS + level, for each half of a roomy level
+    // or each piece of a tight one.
+    (:roomy)
     var palettes as Array<Array<Array<Number>>> = [[], []];
+    (:tight)
+    var palettes as Array<Array<Array<Number>>> = [];
     var sky as Graphics.BufferedBitmap?;
     var far as Sprites = new Sprites();
     var farParallax as Number = 0;
@@ -66,12 +74,74 @@ class Level {
     var boneTurns as Array<Array<Turn>> = [];
 
     private var mArt as Art;
+    (:roomy)
     private var mIds as Array<ResourceId>;
     private var mRows as Array<Array<Number>> = [];
     private var mSkyPalette as Array<Number> = [];
     private var mFarRows as Array<Array<Number>> = [];
+    (:roomy)
     private var mSheet as Sheet?;
 
+    (:tight)
+    function initialize(art as Art, which as Number) {
+        if (which != FIRST_LEVEL) { throw new Lang.InvalidValueException("Only the train is made for this watch"); }
+        mArt = art;
+        number = which;
+        read(Application.loadResource(Rez.JsonData.TrainLevel) as Dictionary<String, Array>);
+    }
+
+    (:tight)
+    function loaded() as Boolean {
+        return chunks.buffers.size() == mRows.size();
+    }
+
+    (:tight)
+    function load(step as Number) as Void {
+        if (step == 0) {
+            var picture = Application.loadResource(Rez.Drawables.TrainSky) as WatchUi.BitmapResource;
+            sky = Sheet.piece(picture, 0, 0, picture.getWidth(), picture.getHeight(), mSkyPalette);
+        } else if (step == 1) {
+            copyOut(far, mFarRows, 0, Rez.Drawables.TrainFar, Application.loadResource(Rez.JsonData.TrainFarBook) as Array<Array<Number>>);
+        } else if (step == 2) {
+            var sheet = new Sheet(Rez.JsonData.HexaBook, Rez.Drawables.Hexa);
+            bossPalettes = sheet.palettes;
+            sheet.cut(boss, false);
+        } else {
+            step -= 3;
+            var pictures = [Rez.Drawables.Train0, Rez.Drawables.Train1, Rez.Drawables.Train2, Rez.Drawables.Train3, Rez.Drawables.Train4, Rez.Drawables.Train5, Rez.Drawables.Train6,
+                Rez.Drawables.Train7, Rez.Drawables.Train8, Rez.Drawables.Train9, Rez.Drawables.Train10, Rez.Drawables.Train11, Rez.Drawables.Train12];
+            var books = [Rez.JsonData.Train0Book, Rez.JsonData.Train1Book, Rez.JsonData.Train2Book, Rez.JsonData.Train3Book, Rez.JsonData.Train4Book, Rez.JsonData.Train5Book, Rez.JsonData.Train6Book,
+                Rez.JsonData.Train7Book, Rez.JsonData.Train8Book, Rez.JsonData.Train9Book, Rez.JsonData.Train10Book, Rez.JsonData.Train11Book, Rez.JsonData.Train12Book];
+            var each = Application.loadResource(books[step]) as Array<Array<Array<Number>>>;
+            var night = [] as Array<Array<Number>>;
+            for (var i = 0; i < each.size(); i++) {
+                night.add(each[i][0]);
+                palettes.add(each[i]);
+            }
+            copyOut(chunks, mRows, step, pictures[step], night);
+        }
+    }
+
+    // The pieces that are on one sheet, each with its own colours.
+    (:tight)
+    private function copyOut(into as Sprites, rows as Array<Array<Number>>, sheet as Number, from as ResourceId, colours as Array<Array<Number>>) as Void {
+        var picture = Application.loadResource(from) as WatchUi.BitmapResource;
+        var next = 0;
+        for (var i = 0; i < rows.size(); i++) {
+            var row = rows[i];
+            if (row[0] != sheet) { continue; }
+            into.buffers.add(Sheet.piece(picture, row[1], row[2], row[3], row[4], colours[next]));
+            into.place(row);
+            next++;
+        }
+    }
+
+    (:roomy)
+    function loaded() as Boolean {
+        return palettes[1].size() > 1;
+    }
+
+    (:roomy)
     function initialize(art as Art, which as Number) {
         mArt = art;
         number = which;
@@ -116,6 +186,7 @@ class Level {
         bossName = words[2] as String;
     }
 
+    (:roomy)
     function load(step as Number) as Void {
         if (step == 0) {
             sky = Sheet.whole(mIds[7], mSkyPalette);
@@ -132,6 +203,7 @@ class Level {
         }
     }
 
+    (:roomy)
     // One light direction a call, because all of them at once run past the watchdog. The pictures come last.
     private function loadHalf(half as Number, direction as Number) as Void {
         var out = palettes[half];
@@ -148,6 +220,7 @@ class Level {
         for (var level = 1; level <= LIGHT_LEVELS; level++) { out.add(sheet.book.palette(mArt.shade[direction], level * LEVEL_STEP)); }
     }
 
+    (:roomy)
     private function loadBoss() as Void {
         var books = [Rez.JsonData.TankBook, Rez.JsonData.HexaBook, Rez.JsonData.PythonBook, Rez.JsonData.SpiderBook, Rez.JsonData.MumBook];
         var pictures = [Rez.Drawables.Tank, Rez.Drawables.Hexa, Rez.Drawables.Python, Rez.Drawables.Spider, Rez.Drawables.Mum];

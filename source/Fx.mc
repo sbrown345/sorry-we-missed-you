@@ -12,7 +12,6 @@ const BOOM_FRAME_MS = 52;
 const SMOKE_FRAMES = 6;
 const SMOKE_FRAME_MS = 125;
 const SPARK_MS = 420;
-const GLOW_HALF = [120, 100, 80, 56, 36];
 
 // Explosions, smoke, sparks, scrap and packing peanuts. Nothing here is stepped: each piece keeps where, how fast and
 // when it was launched, packed into three Numbers, and draw works out where it is now. A frame then
@@ -159,6 +158,7 @@ class Fx {
         if (mStuffing > 0) { drawStuffing(dc, camX, camY); }
         if (mSmokes > 0) { drawSmoke(dc, camX, camY); }
         if (mBooms > 0) { drawBooms(dc, camX, camY); }
+        else if (TIGHT && mSmokes > 0) { dc.setClip(0, 0, SCREEN_PX, SCREEN_PX); }
         if (mSparks > 0) { drawSparks(dc, camX, camY); }
     }
 
@@ -169,6 +169,8 @@ class Fx {
         var born = mGibBorn;
         var pieces = mArt.gibs;
         var turns = mTurns;
+        var left = camX * PX_MUL >> PX_SHIFT;
+        var top = camY * PX_MUL >> PX_SHIFT;
         for (var i = mGibs - 1; i >= 0; i--) {
             var age = now - born[i];
             var place = places[i];
@@ -182,7 +184,7 @@ class Fx {
                 born[i] = born[mGibs];
                 continue;
             }
-            dc.drawBitmap2((place >> 12) + (vx * age >> 10) - camX - GIB_SIZE / 2, y - camY - GIB_SIZE / 2, pieces[i & 7],
+            dc.drawBitmap2((((place >> 12) + (vx * age >> 10)) * PX_MUL >> PX_SHIFT) - left - GIB_SIZE / 2, (y * PX_MUL >> PX_SHIFT) - top - GIB_SIZE / 2, pieces[i & 7],
                 turns[(vx < 0 ? -age : age) / 22 & (TURNS - 1)]);
         }
     }
@@ -194,6 +196,8 @@ class Fx {
         var speeds = mStuffingSpeed;
         var born = mStuffingBorn;
         var pieces = mArt.stuffing;
+        var left = camX * PX_MUL >> PX_SHIFT;
+        var top = camY * PX_MUL >> PX_SHIFT;
         for (var i = mStuffing - 1; i >= 0; i--) {
             var age = now - born[i];
             var place = places[i];
@@ -209,7 +213,7 @@ class Fx {
             // Three in four are peanuts, in two shapes. The others are torn cardboard and tape.
             var pick = speed & 7;
             pick = pick > 5 ? pick - 4 : pick & 1;
-            dc.drawBitmap((place >> 12) + (((speed >> 11) - 1024) * age >> 10) - camX - STUFFING_SIZE / 2, y - camY - STUFFING_SIZE / 2,
+            dc.drawBitmap((((place >> 12) + (((speed >> 11) - 1024) * age >> 10)) * PX_MUL >> PX_SHIFT) - left - STUFFING_SIZE / 2, (y * PX_MUL >> PX_SHIFT) - top - STUFFING_SIZE / 2,
                 pieces[pick << 2 | ((age / STUFFING_TURN_MS + i) & 3)]);
         }
     }
@@ -239,7 +243,9 @@ class Fx {
             }
             var from = side[(x + SIDE_SPAN) >> 5];
             var way = age < 200 ? SMOKE_BELOW : from == LIT_NONE ? SMOKE_NIGHT : from <= LIT_LEFT ? SMOKE_LEFT : SMOKE_RIGHT;
-            dc.drawBitmap(x + xs[frame], (place & 0xFFF) + (((speed & 2047) - 1024) * age >> 10) - camY + ys[frame], buffers[frame * SMOKE_WAYS + way]);
+            var y = (place & 0xFFF) + (((speed & 2047) - 1024) * age >> 10) - camY;
+            if (TIGHT) { smoke.stamp(dc, x * PX_MUL >> PX_SHIFT, y * PX_MUL >> PX_SHIFT, frame, way); }
+            else { dc.drawBitmap(x + xs[frame], y + ys[frame], buffers[frame * SMOKE_WAYS + way]); }
         }
     }
 
@@ -261,8 +267,10 @@ class Fx {
             var x = (place >> 12 & 0xFFFF) - camX;
             if (x < -90 || x > SCREEN_W + 90) { continue; }
             var frame = (now - born[i]) / BOOM_FRAME_MS + (place >> 30 == 0 ? BOOM_FRAMES : 0);
-            dc.drawBitmap(x + boom.x[frame], (place & 0xFFF) - camY + boom.y[frame], boom.buffers[frame]);
+            if (TIGHT) { boom.stamp(dc, x * PX_MUL >> PX_SHIFT, ((place & 0xFFF) - camY) * PX_MUL >> PX_SHIFT, frame, LIT_NONE); }
+            else { dc.drawBitmap(x + boom.x[frame], (place & 0xFFF) - camY + boom.y[frame], boom.buffers[frame]); }
         }
+        if (TIGHT) { dc.setClip(0, 0, SCREEN_PX, SCREEN_PX); }
         var glows = mArt.glows;
         dc.setBlendMode(Graphics.BLEND_MODE_ADDITIVE);
         for (var i = mBooms - 1; i >= 0 && i >= mBooms - 3; i--) {
@@ -270,7 +278,7 @@ class Fx {
             var glow = (now - born[i]) / 95 + (place >> 30 == 0 ? 2 : 0);
             if (glow > 3) { continue; }
             var half = GLOW_HALF[glow];
-            dc.drawBitmap((place >> 12 & 0xFFFF) - camX - half, (place & 0xFFF) - camY - half, glows[glow]);
+            dc.drawBitmap((((place >> 12 & 0xFFFF) - camX) * PX_MUL >> PX_SHIFT) - half, (((place & 0xFFF) - camY) * PX_MUL >> PX_SHIFT) - half, glows[glow]);
         }
         dc.setBlendMode(Graphics.BLEND_MODE_DEFAULT);
     }
@@ -281,6 +289,8 @@ class Fx {
         var speeds = mSparkSpeed;
         var born = mSparkBorn;
         var colour = -1;
+        var left = camX * PX_MUL >> PX_SHIFT;
+        var top = camY * PX_MUL >> PX_SHIFT;
         for (var i = mSparks - 1; i >= 0; i--) {
             var age = now - born[i];
             if (age > SPARK_MS) {
@@ -297,7 +307,7 @@ class Fx {
                 colour = want;
                 dc.setFill(want);
             }
-            dc.fillRectangle((place >> 12) + (((speed >> 11) - 1024) * age >> 10) - camX, (place & 0xFFF) + (((speed & 2047) - 1024 + age / 2) * age >> 10) - camY, 4, 3);
+            dc.fillRectangle((((place >> 12) + (((speed >> 11) - 1024) * age >> 10)) * PX_MUL >> PX_SHIFT) - left, (((place & 0xFFF) + (((speed & 2047) - 1024 + age / 2) * age >> 10)) * PX_MUL >> PX_SHIFT) - top, SPARK_W, SPARK_H);
         }
     }
 }

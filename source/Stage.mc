@@ -2,8 +2,6 @@ import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
 
-const SCREEN_W = 466;
-const SUBMIT_DOTS = 13;
 const LIGHT_REACH = 230;
 const SIDE_SPAN = 64;
 const SIDE_BUCKETS = 20;
@@ -91,7 +89,7 @@ class Stage {
                 var cell = row * columns + col;
                 if (cells[cell] < 0) { continue; }
                 var dy = y - row * CELL_H - CELL_H / 2;
-                var strength = (power - power * (dx * dx + dy * dy) / (LIGHT_REACH * LIGHT_REACH) + 30) / LEVEL_STEP;
+                var strength = (power - power * (dx * dx + dy * dy) / (LIGHT_REACH * LIGHT_REACH) + LEVEL_ROUND) / LEVEL_STEP;
                 if (strength <= 0) { continue; }
                 if (strength > LIGHT_LEVELS) { strength = LIGHT_LEVELS; }
                 var now = wanted[cell];
@@ -150,7 +148,7 @@ class Stage {
     private function show(cell as Number, state as Number) as Void {
         var chunk = mCells[cell];
         mShown[cell] = state;
-        mChunks[chunk].setPalette(mPalettes[chunk < mSplit ? 0 : 1][state]);
+        mChunks[chunk].setPalette(mPalettes[TIGHT ? chunk : chunk < mSplit ? 0 : 1][state]);
     }
 
     private function cutOff(y as Number, height as Number) as Number {
@@ -170,7 +168,8 @@ class Stage {
         var chunks = mChunks;
         var xs = mChunkX;
         var ys = mChunkY;
-        var top = camY - shake;
+        var top = (camY - shake) * PX_MUL >> PX_SHIFT;
+        var across = camX * PX_MUL >> PX_SHIFT;
         for (var row = firstRow; row <= lastRow; row++) {
             var at = row * columns;
             var margin = cutOff(row * CELL_H - camY, CELL_H);
@@ -180,12 +179,12 @@ class Stage {
             if (last >= columns) { last = columns - 1; }
             for (var col = (camX + from) / CELL_W; col <= last; col++) {
                 var c = cells[at + col];
-                if (c >= 0) { dc.drawBitmap(xs[c] - camX, ys[c] - top, chunks[c]); }
+                if (c >= 0) { dc.drawBitmap(xs[c] - across, ys[c] - top, chunks[c]); }
             }
             // The next column's faded edge reaches back over the last few pixels of this one.
             if (last + 1 < columns) {
                 var c = cells[at + last + 1];
-                if (c >= 0 && xs[c] - camX < to) { dc.drawBitmap(xs[c] - camX, ys[c] - top, chunks[c]); }
+                if (c >= 0 && xs[c] - across < to * PX_MUL >> PX_SHIFT) { dc.drawBitmap(xs[c] - across, ys[c] - top, chunks[c]); }
             }
         }
     }
@@ -208,10 +207,10 @@ class Stage {
         var sky = from.sky as Graphics.BufferedBitmap;
         var drop = from.height - SCREEN_W - camY;
         // It ends where the far layer hides all of it.
-        dc.drawBitmap(-(camX * (sky.getWidth() - SCREEN_W) / from.width), 0, sky);
+        dc.drawBitmap(-(camX * (sky.getWidth() - SCREEN_PX) / from.width), 0, sky);
         if (from.voidColour >= 0) {
             dc.setColor(from.voidColour, Graphics.COLOR_TRANSPARENT);
-            dc.fillRectangle(0, sky.getHeight(), SCREEN_W, SCREEN_W - sky.getHeight());
+            dc.fillRectangle(0, sky.getHeight(), SCREEN_PX, SCREEN_PX - sky.getHeight());
         }
         var line = from.far;
         var buffers = line.buffers;
@@ -220,6 +219,9 @@ class Stage {
         var count = buffers.size();
         var y = drop * from.farParallax >> 8;
         if (y > SCREEN_W) { return; }
+        y = y * PX_MUL >> PX_SHIFT;
+        var end = right * PX_MUL >> PX_SHIFT;
+        var start = (left * PX_MUL >> PX_SHIFT) - 200;
         var x = -(camX * from.farParallax >> 8);
         var loop = from.farLoop;
         if (loop > 0) {
@@ -227,8 +229,8 @@ class Stage {
         }
         for (; x < right; x += loop) {
             for (var i = 0; i < count; i++) {
-                var at = x + xs[i];
-                if (at < right && at > left - 200) { dc.drawBitmap(at, y + ys[i], buffers[i]); }
+                var at = (x * PX_MUL >> PX_SHIFT) + xs[i];
+                if (at < end && at > start) { dc.drawBitmap(at, y + ys[i], buffers[i]); }
             }
             if (loop == 0) { return; }
         }
@@ -238,6 +240,6 @@ class Stage {
     // only 13 circles (profile key Gpu.outline). These dots fill it. The rounds are drawn over them.
     function submit(dc as Graphics.Dc) as Void {
         dc.setColor(0xFF5030, Graphics.COLOR_TRANSPARENT);
-        for (var i = 0; i < SUBMIT_DOTS; i++) { dc.drawCircle(196, 35, 1); }
+        for (var i = 0; i < SUBMIT_DOTS; i++) { dc.drawCircle(SUBMIT_X, SUBMIT_Y, 1); }
     }
 }

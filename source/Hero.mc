@@ -453,8 +453,8 @@ class Hero {
         mAim = mLow || up * 2 < dx ? AIM_LEVEL : up < dx * 2 ? AIM_DIAGONAL : AIM_UP;
         var frame = pose(mLow ? POSE_DUCK_FIRE : mAim);
         var art = world.art.hero;
-        var mx = hx + (facing > 0 ? art.x[frame] + art.width[frame] : art.x[frame]);
-        var my = mAim == AIM_LEVEL ? hy : (y >> 4) + art.y[frame] + 6;
+        var mx = hx + ((facing > 0 ? art.x[frame] + art.width[frame] : art.x[frame]) << PX_SHIFT) / PX_MUL;
+        var my = mAim == AIM_LEVEL ? hy : (y >> 4) + (art.y[frame] << PX_SHIFT) / PX_MUL + 6;
         if (mAim == AIM_UP) { mx = hx + facing * 10; }
         dx = tx - mx;
         var dy = ty - my;
@@ -555,40 +555,44 @@ class Hero {
 
     function draw(dc as Graphics.Dc, camX as Number, camY as Number) as Void {
         var world = mWorld as World;
-        var px = (x >> 4) - camX;
+        var ahead = (x >> 4) - camX;
         // The frame that takes the view back to him is still drawn from where it was.
-        if (px < -SIDE_SPAN) { return; }
-        var py = (y >> 4) - camY;
+        if (ahead < -SIDE_SPAN) { return; }
         var art = world.art;
-        var lit = world.stage.side[(px + SIDE_SPAN) >> 5];
+        var lit = world.stage.side[(ahead + SIDE_SPAN) >> 5];
         if (mRiding) {
             var ride = art.ride as Sprites;
             var frame = world.clock >> 5 & 1;
-            dc.drawBitmap(px + ride.x[frame], py + 6 + ride.y[frame], ride.buffers[frame * ride.ways + ride.way[lit]]);
+            ride.stamp(dc, ahead * PX_MUL >> PX_SHIFT, ((y >> 4) - camY + 6) * PX_MUL >> PX_SHIFT, frame, lit);
         }
         if (mSafeMs > 0 && mDownMs <= 0 && world.clock > ZOOM_HOLD_MS && (mSafeMs >> 6 & 1) == 1) { return; }
         var frame = pose(frameNow(world));
         if (muzzleMs > 0 && lit != LIT_LEFT && lit != LIT_RIGHT) { lit = facing > 0 ? LIT_RIGHT_DIM : LIT_LEFT_DIM; }
+        var left = (x * PX_MUL >> FINE_SHIFT) - (camX * PX_MUL >> PX_SHIFT);
+        var top = camY * PX_MUL >> PX_SHIFT;
         if (!mRiding) {
             var shadows = art.shadows;
             var row = footing(x >> 4, (y >> 4) - 4);
             var cast = grounded ? art.shadowByLight[lit] : SHADOW_JUMP;
-            if (row != NO_FLOOR) { dc.drawBitmap(px + shadows.x[cast], row - camY + shadows.y[cast], shadows.buffers[cast]); }
+            if (row != NO_FLOOR) { dc.drawBitmap(left + shadows.x[cast], (row * PX_MUL >> PX_SHIFT) - top + shadows.y[cast], shadows.buffers[cast]); }
         }
         var hero = art.hero;
-        var buffer = hero.buffers[frame];
-        if (mLit[frame] != lit) {
-            mLit[frame] = lit;
-            buffer.setPalette(art.heroPalettes[lit]);
+        var sheet = hero.sheet(frame);
+        if (mLit[sheet] != lit) {
+            mLit[sheet] = lit;
+            hero.buffers[sheet].setPalette(art.heroPalettes[lit]);
         }
-        dc.drawBitmap(px + hero.x[frame], py + hero.y[frame], buffer);
+        hero.stamp(dc, left, (y * PX_MUL >> FINE_SHIFT) - top, frame, LIT_NONE);
+        if (TIGHT) { dc.setClip(0, 0, SCREEN_PX, SCREEN_PX); }
         if (muzzleMs <= 0 && mBeamMs <= 0) { return; }
         dc.setBlendMode(Graphics.BLEND_MODE_ADDITIVE);
         if (muzzleMs > 0) {
-            dc.drawBitmap(muzzleX - camX - 30 + facing * 4, muzzleY - camY - 30, art.muzzle as Graphics.BufferedBitmap);
-            dc.drawBitmap(muzzleX - camX - 56, muzzleY - camY - 56, art.glows[3]);
+            var flashX = (muzzleX * PX_MUL >> PX_SHIFT) - (camX * PX_MUL >> PX_SHIFT);
+            var flashY = (muzzleY * PX_MUL >> PX_SHIFT) - top;
+            dc.drawBitmap(flashX - MUZZLE_HALF + facing * MUZZLE_AHEAD, flashY - MUZZLE_HALF, art.muzzle as Graphics.BufferedBitmap);
+            dc.drawBitmap(flashX - GLOW_HALF[3], flashY - GLOW_HALF[3], art.glows[3]);
         }
-        if (mBeamMs > 0) { drawBeam(dc, muzzleX - camX, muzzleY - camY, mBeamX - camX, mBeamY - camY, mBeamMs * 9 / 130); }
+        if (mBeamMs > 0) { drawBeam(dc, px(muzzleX - camX), px(muzzleY - camY), px(mBeamX - camX), px(mBeamY - camY), mBeamMs * BEAM_WIDE / 130); }
         dc.setBlendMode(Graphics.BLEND_MODE_DEFAULT);
     }
 

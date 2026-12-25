@@ -9,10 +9,9 @@ const FROM_BELOW = 3;
 const FROM_LEFT = 5;
 const FROM_ABOVE = 7;
 
-const LIGHT_LEVELS = 5;
-const LEVEL_STEP = 51;
 
 // One art set's 255 materials: a night colour, and the firelight each reflects with its surface direction.
+(:roomy)
 class Book {
     // [x and y on the sheet, width, height, x and y from the anchor] for each frame.
     var rows as Array<Array<Number>>;

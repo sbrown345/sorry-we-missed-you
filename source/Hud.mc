@@ -54,8 +54,8 @@ class Hud {
         mWon = [new Words(big, "MISSION"), new Words(big, "COMPLETE!")];
         mLost = [new Words(big, "RETURN TO"), new Words(big, "SENDER")];
         mBossName = new Words(art.blue as Alphabet, level.bossName).bake();
-        mStatus = [Art.clearBuffer(STATUS_W, STATUS_H), Art.clearBuffer(STATUS_W, STATUS_H)];
-        mGear = [Art.clearBuffer(GEAR_W, GEAR_H), Art.clearBuffer(GEAR_W, GEAR_H)];
+        mStatus = [Art.clearBuffer(px(STATUS_W), px(STATUS_H)), Art.clearBuffer(px(STATUS_W), px(STATUS_H))];
+        mGear = [Art.clearBuffer(px(GEAR_W), px(GEAR_H)), Art.clearBuffer(px(GEAR_W), px(GEAR_H))];
         mSpeaker = new Words(art.blue as Alphabet, "M.U.M.:").bake();
         mLines = [].addAll(level.lines).addAll(Boss.lines(level.number)) as Array<String>;
         for (var i = 0; i < mLines.size(); i++) { mCaptions.add(new Paragraph(art.white as Alphabet, mLines[i], 23, 0)); }
@@ -121,8 +121,8 @@ class Hud {
 
     // The highest row a popup can use without covering the words at the top.
     private function popupTop(world as World) as Number {
-        if (speaking(world)) { return CAPTION_Y + (mCaption as Paragraph).height(); }
-        return naming(world) ? NAME_Y + 24 : BAR_Y + 10;
+        if (speaking(world)) { return px(CAPTION_Y) + (mCaption as Paragraph).height(); }
+        return px(naming(world) ? NAME_Y + 24 : BAR_Y + 10);
     }
 
     function drawPopups(dc as Graphics.Dc, world as World, camX as Number, camY as Number, clock as Number) as Void {
@@ -131,17 +131,17 @@ class Hud {
         var top = popupTop(world);
         for (var i = 0; i < mPopups; i++) {
             var words = mPopupWords[i] as Words;
-            var x = mPopupX[i] - camX - words.width / 2;
-            var y = mPopupY[i] - camY - (clock - mPopupBorn[i]) / 28;
+            var x = px(mPopupX[i] - camX) - words.width / 2;
+            var y = px(mPopupY[i] - camY - (clock - mPopupBorn[i]) / 28);
             if (y < top) {
                 y = top;
-                top += 20;
+                top += POPUP_LINE;
             }
-            var radius = SCREEN_W / 2;
-            var off = y + 10 - radius;
-            var edge = off.abs() < radius ? radius + 8 - Math.sqrt(radius * radius - off * off).toNumber() : radius;
+            var radius = SCREEN_PX / 2;
+            var off = y + POPUP_LINE / 2 - radius;
+            var edge = off.abs() < radius ? radius + POPUP_EDGE - Math.sqrt(radius * radius - off * off).toNumber() : radius;
             if (x < edge) { x = edge; }
-            if (x + words.width > SCREEN_W - edge) { x = SCREEN_W - edge - words.width; }
+            if (x + words.width > SCREEN_PX - edge) { x = SCREEN_PX - edge - words.width; }
             words.draw(dc, x, y);
         }
     }
@@ -155,15 +155,15 @@ class Hud {
             mStatusAt = 1 - mStatusAt;
             paintStatus(mStatus[mStatusAt].getDc(), world.score, by);
         }
-        dc.drawBitmap((SCREEN_W - STATUS_W) / 2 + 25, 22, mArt.hearts[hero.hp]);
-        dc.drawBitmap((SCREEN_W - STATUS_W) / 2, 22, mStatus[mStatusAt]);
+        dc.drawBitmap(((SCREEN_W - STATUS_W) / 2 + 25) * PX_MUL >> PX_SHIFT, 22 * PX_MUL >> PX_SHIFT, mArt.hearts[hero.hp]);
+        dc.drawBitmap((SCREEN_W - STATUS_W) / 2 * PX_MUL >> PX_SHIFT, 22 * PX_MUL >> PX_SHIFT, mStatus[mStatusAt]);
         var gear = hero.ammo[hero.weapon] << 6 | hero.weapon << 3 | hero.lives;
         if (gear != mGearShown) {
             mGearShown = gear;
             mGearAt = 1 - mGearAt;
             paintGear(mGear[mGearAt].getDc(), hero);
         }
-        dc.drawBitmap((SCREEN_W - GEAR_W) / 2, 418, mGear[mGearAt]);
+        dc.drawBitmap((SCREEN_W - GEAR_W) / 2 * PX_MUL >> PX_SHIFT, 418 * PX_MUL >> PX_SHIFT, mGear[mGearAt]);
         if (naming(world)) {
             mNameMs -= ms;
             if ((world.clock >> 8 & 3) != 0) { mBossName.centre(dc, NAME_Y); }
@@ -181,9 +181,9 @@ class Hud {
         var boss = world.boss;
         if (boss != null && boss.fights()) {
             dc.setColor(0x071738, Graphics.COLOR_TRANSPARENT);
-            dc.fillRectangle(133, BAR_Y, 200, 7);
+            dc.fillRectangle(133 * PX_MUL >> PX_SHIFT, BAR_Y * PX_MUL >> PX_SHIFT, 200 * PX_MUL >> PX_SHIFT, BAR_H);
             dc.setColor(0x60D2FF, Graphics.COLOR_TRANSPARENT);
-            dc.fillRectangle(133, BAR_Y, 200 * boss.hp / boss.full, 7);
+            dc.fillRectangle(133 * PX_MUL >> PX_SHIFT, BAR_Y * PX_MUL >> PX_SHIFT, (200 * PX_MUL >> PX_SHIFT) * boss.hp / boss.full, BAR_H);
         }
     }
 
@@ -193,26 +193,28 @@ class Hud {
 
     private function paintStatus(dc as Graphics.Dc, score as Number, by as Number) as Void {
         dc.setColor(Graphics.COLOR_TRANSPARENT, Graphics.COLOR_TRANSPARENT);
+        if (TIGHT) { dc.clearClip(); }
         dc.clear();
         var blue = mArt.blue as Alphabet;
-        blue.number(dc, score, by > 1 ? 98 : 112, 20, 5);
+        blue.number(dc, score, px(by > 1 ? 98 : 112), px(20), 5);
         if (by > 1) {
-            new Words(mArt.white as Alphabet, "X" + by).draw(dc, 100, 20);
+            new Words(mArt.white as Alphabet, "X" + by).draw(dc, px(100), px(20));
         }
     }
 
     private function paintGear(dc as Graphics.Dc, hero as Hero) as Void {
         dc.setColor(Graphics.COLOR_TRANSPARENT, Graphics.COLOR_TRANSPARENT);
+        if (TIGHT) { dc.clearClip(); }
         dc.clear();
         var blue = mArt.blue as Alphabet;
         if (hero.weapon == RIFLE) {
             var lives = new Words(blue, "DASH X" + hero.lives);
-            lives.draw(dc, (GEAR_W - lives.width) / 2, 6);
+            lives.draw(dc, (px(GEAR_W) - lives.width) / 2, px(6));
             return;
         }
         var items = mArt.items;
         var frame = hero.weapon;
-        dc.drawBitmap(32 + items.x[frame], 17 + items.y[frame], items.buffers[frame * items.ways]);
-        blue.number(dc, hero.ammo[hero.weapon], 100, 6, 2);
+        items.stamp(dc, px(32), px(17), frame, LIT_NONE);
+        blue.number(dc, hero.ammo[hero.weapon], px(100), px(6), 2);
     }
 }

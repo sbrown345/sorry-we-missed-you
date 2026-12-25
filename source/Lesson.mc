@@ -26,20 +26,22 @@ module Marks {
     function button(dc as Graphics.Dc, degrees as Number, colour as Number, wide as Number) as Void {
         dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(wide);
-        dc.drawArc(SCREEN_W / 2, SCREEN_W / 2, SCREEN_W / 2 - wide / 2, Graphics.ARC_COUNTER_CLOCKWISE, degrees - 9, degrees + 9);
+        dc.drawArc(SCREEN_PX / 2, SCREEN_PX / 2, SCREEN_PX / 2 - wide / 2, Graphics.ARC_COUNTER_CLOCKWISE, degrees - 9, degrees + 9);
         dc.setPenWidth(1);
     }
 
     // Rings that close in on the spot to touch.
     function finger(dc as Graphics.Dc, x as Number, y as Number, clock as Number) as Void {
         var in = clock / 6 % 100;
-        dc.setPenWidth(4);
+        x = px(x);
+        y = px(y);
+        dc.setPenWidth(px(4));
         dc.setColor(0x268CFF, Graphics.COLOR_TRANSPARENT);
-        dc.drawCircle(x, y, 62 - in * 32 / 100);
+        dc.drawCircle(x, y, px(62 - in * 32 / 100));
         dc.setColor(0xFFFFFF, Graphics.COLOR_TRANSPARENT);
-        dc.drawCircle(x, y, 28);
+        dc.drawCircle(x, y, px(28));
         dc.setPenWidth(1);
-        dc.fillCircle(x, y, 9);
+        dc.fillCircle(x, y, px(9));
     }
 }
 

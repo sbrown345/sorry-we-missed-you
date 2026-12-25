@@ -63,7 +63,7 @@ class Flow {
     private var mLevel as Level?;
     private var mPlaying as Number = 0;
     private var mBy as Number = BY_PLAYER;
-    private var mDemo as Number = 0;
+    private var mDemo as Number = FIRST_LEVEL;
     private var mWholeDemo as Boolean = false;
 
     // Whether the last key went down where BACK quits. It comes up a few frames later, when the screen may have changed.
@@ -100,7 +100,7 @@ class Flow {
 
     function initialize() {
         var music = Application.Storage.getValue("music") as Boolean?;
-        if (music != null) { sound.musicOn = music; }
+        if (!TIGHT && music != null) { sound.musicOn = music; }
     }
 
     private function big(text as String) as Words {
@@ -206,16 +206,16 @@ class Flow {
 
     // A ring where the last shot was aimed, over faint marks for the parts of the edge that don't shoot.
     private function edge(dc as Graphics.Dc, ms as Number) as Void {
-        for (var i = 0; i < mMarks.size(); i++) { dc.drawBitmap(mMarkX[i], mMarkY[i], mMarks[i]); }
+        for (var i = 0; i < mMarks.size(); i++) { dc.drawBitmap(mMarkX[i] * PX_MUL >> PX_SHIFT, mMarkY[i] * PX_MUL >> PX_SHIFT, mMarks[i]); }
         if (mFlareMs > 0) {
             mFlareMs -= ms;
             if (mFlare == ZONE_SHOOTS) {
                 dc.setColor(0xFFE8A0, Graphics.COLOR_TRANSPARENT);
-                dc.setPenWidth(4);
-                dc.drawCircle(thumb.x, thumb.y, 14 + mFlareMs / 16);
+                dc.setPenWidth(px(4));
+                dc.drawCircle(px(thumb.x), px(thumb.y), px(14 + mFlareMs / 16));
                 dc.setPenWidth(1);
             } else {
-                arc(dc, mFlare == ZONE_DODGES ? 270 : thumb.x < SCREEN_W / 2 ? 225 : 315, mFlare == ZONE_THROWS ? 0xFF9A20 : 0x4AA8FF, 14);
+                arc(dc, mFlare == ZONE_DODGES ? 270 : thumb.x < SCREEN_W / 2 ? 225 : 315, mFlare == ZONE_THROWS ? 0xFF9A20 : 0x4AA8FF, px(14));
             }
         }
         if (mScoldMs > 0) {
@@ -231,11 +231,11 @@ class Flow {
         var wide = [136, 100, 100];
         var tall = [16, 100, 100];
         for (var i = 0; i < 3; i++) {
-            var mark = Graphics.createBufferedBitmap({:width => wide[i], :height => tall[i], :palette => [Graphics.COLOR_TRANSPARENT, colours[i]]}).get() as Graphics.BufferedBitmap;
+            var mark = Graphics.createBufferedBitmap({:width => px(wide[i]), :height => px(tall[i]), :palette => [Graphics.COLOR_TRANSPARENT, colours[i]]}).get() as Graphics.BufferedBitmap;
             var dc = mark.getDc();
             dc.setColor(colours[i], Graphics.COLOR_TRANSPARENT);
-            dc.setPenWidth(5);
-            dc.drawArc(SCREEN_W / 2 - mMarkX[i], SCREEN_W / 2 - mMarkY[i], SCREEN_W / 2 - 2, Graphics.ARC_COUNTER_CLOCKWISE, degrees[i] - 16, degrees[i] + 16);
+            dc.setPenWidth(px(5));
+            dc.drawArc(SCREEN_PX / 2 - px(mMarkX[i]), SCREEN_PX / 2 - px(mMarkY[i]), SCREEN_PX / 2 - px(3), Graphics.ARC_COUNTER_CLOCKWISE, degrees[i] - 16, degrees[i] + 16);
             mMarks.add(mark);
         }
     }
@@ -243,7 +243,7 @@ class Flow {
     private function arc(dc as Graphics.Dc, degrees as Number, colour as Number, wide as Number) as Void {
         dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(wide);
-        dc.drawArc(SCREEN_W / 2, SCREEN_W / 2, SCREEN_W / 2 - wide / 2, Graphics.ARC_COUNTER_CLOCKWISE, degrees - 16, degrees + 16);
+        dc.drawArc(SCREEN_PX / 2, SCREEN_PX / 2, SCREEN_PX / 2 - wide / 2, Graphics.ARC_COUNTER_CLOCKWISE, degrees - 16, degrees + 16);
         dc.setPenWidth(1);
     }
 
@@ -303,7 +303,7 @@ class Flow {
         }
         if (screen == SCREEN_TITLE) {
             // DOWN runs the demo at once, UP picks the level it shows.
-            if (by < 0) { mDemo = (mDemo + 1) % LEVELS; } else { startDemo(true); }
+            if (by < 0) { mDemo = levelAfter(mDemo); } else { startDemo(true); }
             return;
         }
         var n = mChoices.size();
@@ -360,17 +360,28 @@ class Flow {
         closeWorld();
         enter(SCREEN_MENU, Rez.Drawables.Title, true);
         mMasthead = masthead();
+        offer();
+        sound.music(MUSIC_TITLE);
+    }
+
+    (:tight)
+    private function offer() as Void {
+        choices([["PLAY", :play], ["REPLAY", :replays], ["HIGH SCORES", :scores], ["HOW TO PLAY", :help], [sound.musicOn ? "BEEPS: ON" : "BEEPS: OFF", :music], ["QUIT", :exit]]);
+    }
+
+    (:roomy)
+    private function offer() as Void {
         choices([["PLAY", :play], ["MISSIONS", :missions], ["REPLAYS", :replays], ["HIGH SCORES", :scores], ["HOW TO PLAY", :help],
             [sound.musicOn ? "MUSIC: ON" : "MUSIC: OFF", :music], ["QUIT", :exit]]);
-        sound.music(MUSIC_TITLE);
     }
 
     private function switchMusic() as Void {
         sound.toggleMusic();
-        Application.Storage.setValue("music", sound.musicOn);
+        if (!TIGHT) { Application.Storage.setValue("music", sound.musicOn); }
         var at = mChoice;
-        mChoices[at] = white(sound.musicOn ? "MUSIC: ON" : "MUSIC: OFF");
-        mChoicesLit[at] = blue(sound.musicOn ? "MUSIC: ON" : "MUSIC: OFF");
+        var says = (TIGHT ? "BEEPS: " : "MUSIC: ") + (sound.musicOn ? "ON" : "OFF");
+        mChoices[at] = white(says);
+        mChoicesLit[at] = blue(says);
     }
 
     private function showMissions() as Void {
@@ -438,6 +449,13 @@ class Flow {
         mText = new Paragraph(mArt.white as Alphabet, mPages[mPage][1] as String, 25, 3);
     }
 
+    // The pictures aren't made for this watch.
+    (:tight)
+    private function tellStory() as Void {
+        startFirst();
+    }
+
+    (:roomy)
     private function tellStory() as Void {
         showStory([
             [Rez.Drawables.Story1, "DAY OFF. ONE PARCEL DUE. SGT. DASH FLINT WAITS."],
@@ -447,7 +465,7 @@ class Flow {
     }
 
     function startFirst() as Void {
-        startGame(0);
+        startGame(FIRST_LEVEL);
     }
 
     private function startGame(level as Number) as Void {
@@ -460,7 +478,11 @@ class Flow {
         mPilot = new Pilot();
         mTape = null;
         startLevel(mDemo, BY_PILOT);
-        mDemo = (mDemo + 1) % LEVELS;
+        mDemo = levelAfter(mDemo);
+    }
+
+    private function levelAfter(level as Number) as Number {
+        return TIGHT ? FIRST_LEVEL : (level + 1) % LEVELS;
     }
 
     private function startReplay(level as Number) as Void {
@@ -495,7 +517,7 @@ class Flow {
         dc.setColor(0x030C22, 0x030C22);
         dc.clear();
         dc.setColor(0x092454, Graphics.COLOR_TRANSPARENT);
-        for (var y = 90; y < 390; y += 12) { dc.fillRectangle(0, y, SCREEN_W, 2); }
+        for (var y = 90; y < 390; y += 12) { dc.fillRectangle(0, px(y), SCREEN_PX, TIGHT ? 1 : 2); }
         var level = mLevel;
         if (level == null) {
             level = new Level(mArt, mPlaying);
@@ -503,7 +525,7 @@ class Flow {
             mStep = 0;
             mArt.dismiss(level.cast, level.lead > 0);
         } else if (mHead.size() == 0) {
-            if (level.palettes[1].size() > 1) { mStep = Level.STEPS; }
+            if (level.loaded()) { mStep = Level.STEPS; }
             mArt.dim(level.due(0, CAST_AHEAD));
             mHead = [blue("MISSION " + (mPlaying + 1))];
             for (var i = 0; i < level.title.size(); i++) { mHead.add(big(level.title[i])); }
@@ -530,25 +552,25 @@ class Flow {
     // A parcel on a belt says how far the loading has got.
     private function conveyor(dc as Graphics.Dc, y as Number, done as Number) as Void {
         dc.setColor(0x103575, Graphics.COLOR_TRANSPARENT);
-        dc.fillRectangle(103, y + 16, 260, 7);
+        dc.fillRectangle(px(103), px(y + 16), px(260), px(7));
         dc.setColor(0x268CFF, Graphics.COLOR_TRANSPARENT);
-        for (var x = 0; x < 260; x += 20) { dc.fillRectangle(103 + (x + mMs / 12) % 260, y + 17, 5, 5); }
+        for (var x = 0; x < 260; x += 20) { dc.fillRectangle(px(103 + (x + mMs / 12) % 260), px(y + 17), px(5), px(5)); }
         if (done > 1000) { done = 1000; }
         var x = 108 + 216 * done / 1000;
         dc.setColor(0xF4C888, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon([[x, y - 4], [x + 9, y - 13], [x + 39, y - 13], [x + 30, y - 4]]);
+        dc.fillPolygon([[px(x), px(y - 4)], [px(x + 9), px(y - 13)], [px(x + 39), px(y - 13)], [px(x + 30), px(y - 4)]]);
         dc.setColor(0x8E582A, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon([[x + 30, y - 4], [x + 39, y - 13], [x + 39, y + 7], [x + 30, y + 16]]);
+        dc.fillPolygon([[px(x + 30), px(y - 4)], [px(x + 39), px(y - 13)], [px(x + 39), px(y + 7)], [px(x + 30), px(y + 16)]]);
         dc.setColor(0xD6924E, Graphics.COLOR_TRANSPARENT);
-        dc.fillRectangle(x, y - 4, 30, 20);
+        dc.fillRectangle(px(x), px(y - 4), px(30), px(20));
         dc.setColor(0x0064FF, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon([[x + 11, y - 4], [x + 20, y - 13], [x + 27, y - 13], [x + 18, y - 4]]);
-        dc.fillRectangle(x + 11, y - 4, 7, 6);
+        dc.fillPolygon([[px(x + 11), px(y - 4)], [px(x + 20), px(y - 13)], [px(x + 27), px(y - 13)], [px(x + 18), px(y - 4)]]);
+        dc.fillRectangle(px(x + 11), px(y - 4), px(7), px(6));
         dc.setColor(0xF4FCFF, Graphics.COLOR_TRANSPARENT);
-        dc.fillRectangle(x + 17, y + 5, 10, 8);
+        dc.fillRectangle(px(x + 17), px(y + 5), px(10), px(8));
         dc.setColor(0x030C22, Graphics.COLOR_TRANSPARENT);
-        dc.fillRectangle(x + 19, y + 7, 6, 1);
-        dc.fillRectangle(x + 19, y + 10, 4, 1);
+        dc.fillRectangle(px(x + 19), px(y + 7), px(6), 1);
+        dc.fillRectangle(px(x + 19), px(y + 10), px(4), 1);
     }
 
     private function begin(level as Level) as Void {
@@ -567,7 +589,7 @@ class Flow {
         next.score = kit[3];
         for (var i = 0; i < WEAPONS; i++) { next.hero.ammo[i] = kit[4 + i]; }
         if (mBy == BY_PLAYER) { mTape = new Tape(mPlaying, seed, kit); }
-        if (mBy == BY_PLAYER && mPlaying == 0) { next.cue = new Cue(mArt); }
+        if (mBy == BY_PLAYER && mPlaying == FIRST_LEVEL) { next.cue = new Cue(mArt); }
         world = next;
         if (mMarks.size() == 0) { drawMarks(); }
         mScold = blue("TAP, DON'T SLIDE").bake();
@@ -627,12 +649,12 @@ class Flow {
             var words = ["DASH RUNS.", "TAP WHERE YOU", "WANT TO SHOOT", "DODGE", "SWAP", "PAUSE"];
             for (var i = 0; i < words.size(); i++) { mReminders.add(i < 3 ? white(words[i]) : blue(words[i])); }
         }
-        Marks.button(dc, EDGE_START, 0xF4FCFF, 10);
-        Marks.button(dc, EDGE_BACK, 0xF4FCFF, 10);
+        Marks.button(dc, EDGE_START, 0xF4FCFF, px(10));
+        Marks.button(dc, EDGE_BACK, 0xF4FCFF, px(10));
         for (var i = 0; i < 3; i++) { mReminders[i].centre(dc, 186 + i * 32); }
         mReminders[3].centre(dc, 424);
-        mReminders[4].draw(dc, 368 - mReminders[4].width, 128);
-        mReminders[5].draw(dc, 372 - mReminders[5].width, 306);
+        mReminders[4].draw(dc, px(368) - mReminders[4].width, px(128));
+        mReminders[5].draw(dc, px(372) - mReminders[5].width, px(306));
         icon(dc, ICON_SWAP, false, 392, 138);
         icon(dc, ICON_PAUSE, false, 396, 316);
         icon(dc, ICON_GUN, true, 233, 40);
@@ -646,14 +668,13 @@ class Flow {
     }
 
     private function icon(dc as Graphics.Dc, which as Number, lit as Boolean, x as Number, y as Number) as Void {
-        var picture = mArt.icons[lit ? which : which + ICONS];
-        dc.drawBitmap(x - picture.getWidth() / 2, y - picture.getHeight() / 2, picture);
+        mArt.icon(dc, lit ? which : which + ICONS, px(x), px(y));
     }
 
     // Dash, standing at x, y.
     private function dash(dc as Graphics.Dc, pose as Number, x as Number, y as Number) as Void {
-        var hero = mArt.hero;
-        dc.drawBitmap(x + hero.x[pose], y + hero.y[pose], hero.buffers[pose]);
+        mArt.hero.stamp(dc, px(x), px(y), pose, LIT_NONE);
+        if (TIGHT) { dc.setClip(0, 0, SCREEN_PX, SCREEN_PX); }
     }
 
     private const REVIEWS = ["", "DRIVER WAS RUDE. 1 STAR.", "PARCEL DENTED. SO AM I.", "ARRIVED. SOME FIRE.", "PROMPT. LOUD. THOROUGH.", "ARRIVED EARLY. ON FIRE."];
@@ -673,7 +694,7 @@ class Flow {
         if (!won) {
             closeWorld();
             mPlaying = -1;
-            showStory([[Rez.Drawables.Gameover, "NOT DELIVERED. A CARD HAS BEEN LEFT."]], :showEntry);
+            giveUp();
             return;
         }
         Scores.unlock(mPlaying + 1);
@@ -693,33 +714,49 @@ class Flow {
         sound.music(MUSIC_SCORES);
     }
 
+    (:tight)
+    private function giveUp() as Void {
+        showEntry();
+    }
+
+    (:roomy)
+    private function giveUp() as Void {
+        showStory([[Rez.Drawables.Gameover, "NOT DELIVERED. A CARD HAS BEEN LEFT."]], :showEntry);
+    }
+
     private function tally(dc as Graphics.Dc) as Void {
         dc.setColor(0x030C22, 0x030C22);
         dc.clear();
         mHead[0].centre(dc, 58);
         var stars = mArt.items;
-        var frame = ITEM_STAR * stars.ways;
         for (var i = 0; i < 5; i++) {
             var age = mMs - 500 - i * 260;
             var x = 133 + i * 50;
             if (i < mRating && age > 0) {
                 var bump = age < 160 ? (160 - age) / 6 : 0;
-                dc.drawBitmap(x + stars.x[ITEM_STAR], 112 - bump + stars.y[ITEM_STAR], stars.buffers[frame + stars.way[age < 120 ? LIT_WHITE : LIT_NONE]]);
+                stars.stamp(dc, px(x), px(112 - bump), ITEM_STAR, age < 120 ? LIT_WHITE : LIT_NONE);
+                if (TIGHT) { dc.setClip(0, 0, SCREEN_PX, SCREEN_PX); }
             } else {
                 dc.setColor(0x164083, Graphics.COLOR_TRANSPARENT);
-                dc.fillCircle(x, 112, 5);
+                dc.fillCircle(px(x), px(112), px(5));
             }
         }
         (mReview as Paragraph).draw(dc, 140, (mMs - 1900) / TYPE_MS);
         for (var i = 0; i < mRows.size() && mMs > 2400 + i * 220; i++) {
             var y = 204 + i * 29;
             var inset = i < 4 ? 78 : 96;
-            mRows[i][0].draw(dc, inset, y);
-            mRows[i][1].draw(dc, SCREEN_W - inset - mRows[i][1].width, y);
+            mRows[i][0].draw(dc, px(inset), px(y));
+            mRows[i][1].draw(dc, SCREEN_PX - px(inset) - mRows[i][1].width, px(y));
         }
         if (mMs > 4000 && (mMs >> 9 & 1) == 0) { blue("TAP TO GO ON").centre(dc, 372); }
     }
 
+    (:tight)
+    private function afterTally() as Void {
+        showEntry();
+    }
+
+    (:roomy)
     private function afterTally() as Void {
         if (mPlaying + 1 < LEVELS) {
             startLevel(mPlaying + 1, BY_PLAYER);
@@ -776,9 +813,10 @@ class Flow {
         var alphabet = mArt.big as Alphabet;
         for (var i = 0; i < 3; i++) {
             var x = 143 + i * 66;
-            if (i != mLetter || (mMs >> 8 & 1) == 0) { dc.drawBitmap(x + 7, 196, alphabet.sprites.buffers[mInitials[i]]); }
+            if (i != mLetter || (mMs >> 8 & 1) == 0) { alphabet.sprites.stamp(dc, px(x + 7), px(196), mInitials[i], LIT_NONE); }
+            if (TIGHT) { dc.setClip(0, 0, SCREEN_PX, SCREEN_PX); }
             dc.setColor(i == mLetter ? 0xFFBC48 : 0x225398, Graphics.COLOR_TRANSPARENT);
-            dc.fillRectangle(x, 250, 50, 5);
+            dc.fillRectangle(px(x), px(250), px(50), px(5));
         }
         mHead[1].centre(dc, 300);
         mHead[3].centre(dc, 336);
@@ -821,7 +859,7 @@ class Flow {
         sound.flush();
         if (mMs < FADE_MS && screen != SCREEN_BRIEF) {
             dc.setFill(Graphics.createColor(255 - 255 * mMs / FADE_MS, 0, 0, 0));
-            dc.fillRectangle(0, 0, SCREEN_W, SCREEN_W);
+            dc.fillRectangle(0, 0, SCREEN_PX, SCREEN_PX);
         }
     }
 
@@ -845,7 +883,7 @@ class Flow {
             subtitle().centre(dc, SUBTITLE_Y);
         }
         dc.setColor(0x030C22, Graphics.COLOR_TRANSPARENT);
-        dc.fillRectangle(100, 316, 266, 46);
+        dc.fillRectangle(px(100), px(316), px(266), px(46));
         conveyor(dc, 330, mStep * 1000 / Art.STEPS);
         if (mStep < Art.STEPS) {
             mArt.load(mStep);
@@ -866,7 +904,7 @@ class Flow {
         }
         if (mDim) {
             dc.setFill(0xC0031030);
-            dc.fillRectangle(0, 0, SCREEN_W, SCREEN_W);
+            dc.fillRectangle(0, 0, SCREEN_PX, SCREEN_PX);
         }
         if (screen == SCREEN_TITLE) {
             mHead[0].drop(dc, TITLE_Y, mMs);
@@ -890,8 +928,8 @@ class Flow {
             for (var i = 0; i < mRows.size() && mMs > i * 90; i++) {
                 var y = 124 + i * 31;
                 if (i == mChoice && (mMs >> 8 & 1) == 1) { continue; }
-                mRows[i][0].draw(dc, 100, y);
-                mRows[i][1].draw(dc, 370 - mRows[i][1].width, y);
+                mRows[i][0].draw(dc, px(100), px(y));
+                mRows[i][1].draw(dc, px(370) - mRows[i][1].width, px(y));
             }
         }
     }
@@ -907,10 +945,9 @@ class Flow {
             }
             var line = mChoicesLit[i];
             line.centre(dc, y);
-            var gap = line.width / 2 + 20 + (Wave.at(mMs) * 4 >> 8);
-            var rounds = mArt.rounds.buffers;
-            dc.drawBitmap(SCREEN_W / 2 - gap - 6, y + 2, rounds[1]);
-            dc.drawBitmap(SCREEN_W / 2 + gap - 6, y + 2, rounds[1]);
+            var gap = line.width / 2 + px(20 + (Wave.at(mMs) * 4 >> 8));
+            mArt.parcel(dc, SCREEN_PX / 2 - gap - px(6), px(y + 2));
+            mArt.parcel(dc, SCREEN_PX / 2 + gap - px(6), px(y + 2));
         }
     }
 
@@ -921,13 +958,13 @@ class Flow {
         for (var i = 0; i < mChoices.size(); i++) {
             if (mChoices[i].width > widest) { widest = mChoices[i].width; }
         }
-        var x = (SCREEN_W - widest - 44) / 2;
+        var x = (SCREEN_W - gamePixels(widest) - 44) / 2;
         for (var i = 0; i < mChoices.size(); i++) {
             var y = mListTop + i * CELL_PX + 9;
             var lit = i == mChoice;
             icon(dc, mChoiceIcons[i], lit, x + 14, y + 11);
-            (lit ? mChoicesLit : mChoices)[i].draw(dc, x + 44, y);
-            if (lit) { dc.drawBitmap(x - 24 - (Wave.at(mMs) * 4 >> 8), y + 5, mArt.rounds.buffers[1]); }
+            (lit ? mChoicesLit : mChoices)[i].draw(dc, px(x + 44), px(y));
+            if (lit) { mArt.parcel(dc, px(x - 24 - (Wave.at(mMs) * 4 >> 8)), px(y + 5)); }
         }
     }
 }

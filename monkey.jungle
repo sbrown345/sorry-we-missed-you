@@ -1,1 +1,2 @@
 project.manifest = manifest-debug.xml
+base.excludeAnnotations = tight

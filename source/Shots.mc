@@ -214,29 +214,33 @@ class Shots {
         var pellet = art.pellet as Graphics.BufferedBitmap;
         var orb = art.orb as Graphics.BufferedBitmap;
         var boom = art.boom;
+        var left = camX * PX_MUL >> PX_SHIFT;
+        var top = camY * PX_MUL >> PX_SHIFT;
         dc.setBlendMode(Graphics.BLEND_MODE_ADDITIVE);
         for (var i = 0; i < count; i++) {
             var kind = mKind[i];
-            var x = (mX[i] >> 4) - camX;
-            var y = (mY[i] >> 4) - camY;
+            var x = (mX[i] * PX_MUL >> FINE_SHIFT) - left;
+            var y = (mY[i] * PX_MUL >> FINE_SHIFT) - top;
             if (kind == TRACER) {
-                dc.drawBitmap(x - 23, y - 6, tracer);
+                dc.drawBitmap(x - TRACER_HALF, y - PELLET_HALF, tracer);
             } else if (kind == PELLET) {
-                dc.drawBitmap(x - 6, y - 6, pellet);
-                dc.drawBitmap(x - 6 - mVx[i] / 90, y - 6 - mVy[i] / 90, pellet);
+                dc.drawBitmap(x - PELLET_HALF, y - PELLET_HALF, pellet);
+                dc.drawBitmap(x - PELLET_HALF - mVx[i] / PELLET_TAIL, y - PELLET_HALF - mVy[i] / PELLET_TAIL, pellet);
             } else if (kind == ORB) {
-                dc.drawBitmap(x - 11, y - 11, orb);
+                dc.drawBitmap(x - ORB_HALF, y - ORB_HALF, orb);
             } else if (kind == FLAME) {
                 var age = 400 - mMs[i];
                 var frame = BOOM_FRAMES + (age < 0 ? 0 : age / 90);
                 dc.setBlendMode(Graphics.BLEND_MODE_DEFAULT);
-                dc.drawBitmap(x + boom.x[frame], y + boom.y[frame], boom.buffers[frame]);
+                boom.stamp(dc, x, y, frame, LIT_NONE);
+                if (TIGHT) { dc.setClip(0, 0, SCREEN_PX, SCREEN_PX); }
                 dc.setBlendMode(Graphics.BLEND_MODE_ADDITIVE);
             } else {
                 dc.setBlendMode(Graphics.BLEND_MODE_DEFAULT);
                 drawSolid(dc, art, i, kind, x, y);
+                if (TIGHT) { dc.setClip(0, 0, SCREEN_PX, SCREEN_PX); }
                 dc.setBlendMode(Graphics.BLEND_MODE_ADDITIVE);
-                if (kind == ROCKET || kind == HOMING) { dc.drawBitmap(x - 36 + (mVx[i] < 0 ? 24 : -24), y - 36, art.glows[4]); }
+                if (kind == ROCKET || kind == HOMING) { dc.drawBitmap(x - GLOW_HALF[4] + (mVx[i] < 0 ? ROCKET_TAIL : -ROCKET_TAIL), y - GLOW_HALF[4], art.glows[4]); }
             }
         }
         dc.setBlendMode(Graphics.BLEND_MODE_DEFAULT);
@@ -244,7 +248,7 @@ class Shots {
 
     private function drawSolid(dc as Graphics.Dc, art as Art, i as Number, kind as Number, x as Number, y as Number) as Void {
         if (kind == TEAR || kind == FOAM) {
-            var size = kind == TEAR ? 4 : 7;
+            var size = kind == TEAR ? TEAR_R : FOAM_R;
             dc.setFill(kind == TEAR ? 0xFF60C8FF : 0xFFE8F4FF);
             dc.fillCircle(x, y, size);
             dc.setFill(kind == TEAR ? 0xFFE0F8FF : 0xFFFFFFFF);
@@ -259,12 +263,11 @@ class Shots {
             return;
         }
         if (kind == PARCEL) {
-            var boss = (mWorld as World).level.boss;
-            dc.drawBitmap(x + boss.x[7], y + boss.y[7], boss.buffers[7]);
+            (mWorld as World).level.boss.stamp(dc, x, y, 7, LIT_NONE);
             return;
         }
         var props = art.props;
         var frame = kind == GRENADE ? PROP_GRENADE : mVx[i] > 0 ? PROP_ROCKET_RIGHT : PROP_ROCKET;
-        dc.drawBitmap(x + props.x[frame], y + props.y[frame], props.buffers[frame * props.ways + props.way[LIT_RIGHT]]);
+        props.stamp(dc, x, y, frame, LIT_RIGHT);
     }
 }

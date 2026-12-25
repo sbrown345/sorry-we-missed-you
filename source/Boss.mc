@@ -159,10 +159,12 @@ class Boss {
             for (var i = art.buffers.size() - 1; i >= 0; i--) { art.buffers[i].setPalette(palette); }
         }
         paint(dc, world, art, camX, camY);
+        if (TIGHT) { dc.setClip(0, 0, SCREEN_PX, SCREEN_PX); }
     }
 
     protected function part(dc as Graphics.Dc, art as Sprites, frame as Number, x as Number, y as Number) as Void {
-        dc.drawBitmap(x + art.x[frame], y + art.y[frame], art.buffers[frame]);
+        if (TIGHT) { art.stamp(dc, x * PX_MUL >> PX_SHIFT, y * PX_MUL >> PX_SHIFT, frame, LIT_NONE); }
+        else { dc.drawBitmap(x + art.x[frame], y + art.y[frame], art.buffers[frame]); }
     }
 
     function light(stage as Stage) as Void {}
