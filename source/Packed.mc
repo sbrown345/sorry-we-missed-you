@@ -28,15 +28,12 @@ class Sprites {
     var height as Array<Number> = [];
     var way as Array<Number> = [0, 0, 0, 0, 0, 0];
     var ways as Number = 1;
-    private var mPage as Array<Number> = [];
-    private var mPageX as Array<Number> = [];
-    private var mPageY as Array<Number> = [];
+    // Each frame's x and y from the anchor, width, height, where its page's corner is from the anchor, and its page.
+    private var mFrames as Array<Array<Number>> = [];
 
     // [page, x and y on it, width, height, x and y from the anchor]
     function place(row as Array<Number>) as Void {
-        mPage.add(row[0]);
-        mPageX.add(row[1]);
-        mPageY.add(row[2]);
+        mFrames.add([row[5], row[6], row[3], row[4], row[5] - row[1], row[6] - row[2], row[0]]);
         width.add(row[3]);
         height.add(row[4]);
         x.add(row[5]);
@@ -45,18 +42,19 @@ class Sprites {
 
     // The page a frame is on.
     function sheet(frame as Number) as Number {
-        return mPage[frame];
+        return mFrames[frame][6];
     }
 
     // One frame, standing at left, top on the screen. It leaves the clip on the frame, and whoever draws last sets
     // it back to the whole screen: clearClip takes four times as long as setClip.
     function stamp(dc as Graphics.Dc, left as Number, top as Number, frame as Number, lit as Number) as Void {
-        left += x[frame];
-        top += y[frame];
-        var pageX = left - mPageX[frame];
-        var pageY = top - mPageY[frame];
-        var w = width[frame];
-        var h = height[frame];
+        var cut = mFrames[frame];
+        var pageX = left + cut[4];
+        var pageY = top + cut[5];
+        left += cut[0];
+        top += cut[1];
+        var w = cut[2];
+        var h = cut[3];
         if (left < 0) {
             w += left;
             left = 0;
@@ -67,7 +65,7 @@ class Sprites {
         }
         if (w <= 0 || h <= 0 || left >= SCREEN_PX || top >= SCREEN_PX) { return; }
         dc.setClip(left, top, w, h);
-        dc.drawBitmap(pageX, pageY, buffers[mPage[frame] * ways + way[lit]]);
+        dc.drawBitmap(pageX, pageY, buffers[cut[6] * ways + way[lit]]);
     }
 }
 
