@@ -1,0 +1,5 @@
+# What GitHub counts as this repo's language: the watch app, not the scripts that build it and draw its pictures.
+*.mc linguist-language=Monkey-C
+*.js linguist-detectable=false
+*.py linguist-detectable=false
+*.ts linguist-detectable=false
