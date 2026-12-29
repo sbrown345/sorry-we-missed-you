@@ -44,7 +44,7 @@ test("a tap lands on the menu row drawn there", () => {
 test("few zones cover the round screen, and each says where the finger is", () => {
   const s = start();
   s.run("wait 1s");
-  const zones = s.sim.views.at(-1)!.view.nat.layout as unknown[];
+  const zones = resolvePath(s.sim, "view.mLayout") as unknown[];
   expect(zones.length).toBeLessThanOrEqual(72);
   for (let y = 5; y < 280; y += 15) {
     for (let x = 6; x < 280; x += 15) { // never on a zone's left edge, which a touch misses
