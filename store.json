@@ -1,0 +1,10 @@
+{
+  "prod": {
+    "id": "5c0e7d1b94a24f0f8a3be2d761c95f42"
+  },
+  "beta": {
+    "id": "5929a5bba5dd49388b67c6410d3eb591",
+    "name": "Sorry We Missed You Beta"
+  },
+  "publicKeySha256": "7d3f49c96b31f3fe37f5414468d8c24121a1cc75d05c14cafa493a473a9629fc"
+}
